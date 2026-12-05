@@ -16,7 +16,11 @@ internal static class CodexCli
             UseShellExecute = false, CreateNoWindow = true
         };
         foreach (var arg in args) start.ArgumentList.Add(arg);
-        foreach (var key in new[] { "OPENAI_API_KEY", "CODEX_API_KEY", "ConnectionStrings__Harness", "HARNESS_DB_PASSWORD" })
+        // A standalone child has no Windows packaged-app identity or parent app-server session.
+        // Keep the user's CODEX_HOME and the requested read-only/workspace-write sandbox.
+        foreach (var key in new[] { "OPENAI_API_KEY", "CODEX_API_KEY", "ConnectionStrings__Harness", "HARNESS_DB_PASSWORD",
+            "CODEX_WINDOWS_REGISTERED_CORE", "CODEX_APP_RUNTIME_CLI_PATH", "CODEX_THREAD_ID", "CODEX_SESSION_ID",
+            "CODEX_APP_TOOLS_PIPE_PATH", "CODEX_PERMISSION_PROFILE", "CODEX_TOOL_CALL_ID", "CODEX_CI" })
             start.Environment.Remove(key);
         try
         {

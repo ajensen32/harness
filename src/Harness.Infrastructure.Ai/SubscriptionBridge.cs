@@ -15,6 +15,17 @@ internal static class SubscriptionBridge
 {
     public static async Task<AgentResult> RunAsync(AgentRequest request, CancellationToken ct)
     {
+        var home = Directory.CreateTempSubdirectory("harness-sdk-");
+        try { return await SendAsync(request, home.FullName, ct); }
+        finally
+        {
+            try { home.Delete(true); }
+            catch (IOException) { /* A runtime may still be releasing its session files. */ }
+        }
+    }
+
+    private static async Task<AgentResult> SendAsync(AgentRequest request, string home, CancellationToken ct)
+    {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(k => k.Listen(System.Net.IPAddress.Loopback, 0));
@@ -43,7 +54,7 @@ internal static class SubscriptionBridge
         await using var client = new CopilotClient(new CopilotClientOptions
         {
             Mode = CopilotClientMode.Empty, GitHub = new() { UseLoggedInUser = false },
-            Runtime = RuntimeConnection.ForSpawnedStdio(baseDirectory: Path.Combine(Path.GetTempPath(), "harness-codex", key))
+            Runtime = RuntimeConnection.ForSpawnedStdio(baseDirectory: home)
         });
         await client.StartAsync(ct);
         await using var session = await client.CreateSessionAsync(new CreateSessionOptions

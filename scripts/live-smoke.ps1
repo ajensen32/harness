@@ -32,7 +32,9 @@ try {
     $original = Get-Content (Join-Path $repo.FullName 'math.js') -Raw
     $modified = Get-ChildItem $env:Harness__Worktrees -Filter math.js -Recurse
     if ($original -match 'subtract' -or $modified.Count -ne 1 -or (Get-Content $modified.FullName -Raw) -notmatch 'subtract') { throw 'Unexpected checkout or worktree content.' }
-    Write-Host 'Verified the agent change on disk and an untouched checkout.'
+    node --input-type=module -e "import {pathToFileURL} from 'node:url'; const m = await import(pathToFileURL(process.argv[1])); if (m.subtract(9, 4) !== 5 || m.add(2, 3) !== 5) process.exit(1)" $modified.FullName
+    if ($LASTEXITCODE) { throw 'Arithmetic acceptance failed.' }
+    Write-Host 'Verified subtraction, addition, the agent change on disk and an untouched checkout.'
 } finally {
     if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id; $process.WaitForExit() }
     if ($created) { docker compose exec -T postgres dropdb -U postgres $db }
