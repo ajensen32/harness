@@ -21,7 +21,11 @@ public class ExecutionTests
         Assert.Equal(1, fixture.Submissions);
         if (target == "codex") Assert.Contains("No worktree changes", fixture.Item.Result);
         else Assert.Equal("task_test", fixture.Item.RemoteId);
-        if (target == "copilot-cloud") Assert.Equal(42, fixture.Item.PullNumber);
+        if (target == "copilot-cloud")
+        {
+            Assert.Equal(42, fixture.Item.PullNumber);
+            Assert.Contains("verified-head", fixture.Item.Evidence);
+        }
         if (target == "codex-cloud")
         {
             await execution.PollAsync(fixture.State, fixture.Item, default);
@@ -91,6 +95,11 @@ public class ExecutionTests
         public Task<IReadOnlyList<Guid>> ActiveAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task<Checkout> InspectAsync(string path, CancellationToken ct) => throw new NotSupportedException();
         public Task<Discovery> DiscoverAsync(string? folder, bool github, CancellationToken ct) => throw new NotSupportedException();
-        public Task<ReviewEvidence> InspectPullAsync(string repository, int number, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ReviewEvidence> InspectPullAsync(string repository, int number, CancellationToken ct)
+        {
+            Assert.Equal("org/app", repository);
+            Assert.Equal(42, number);
+            return Task.FromResult(new ReviewEvidence("CI pending", "+change", Head: "verified-head"));
+        }
     }
 }

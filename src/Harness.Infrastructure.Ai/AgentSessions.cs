@@ -5,7 +5,7 @@ using Microsoft.Copilot;
 
 namespace Harness.Infrastructure.Ai;
 
-public sealed class AgentSessions : IAgentSessions
+public sealed class AgentSessions(ToolApprovals? approvals = null) : IAgentSessions
 {
     private static CopilotClient Client() => new(new CopilotClientOptions
     {
@@ -64,8 +64,7 @@ public sealed class AgentSessions : IAgentSessions
                 WorkingDirectory = cloud ? null : request.Directory ?? Path.GetTempPath(),
                 Skills = cloud ? new() : new() { Directories = LocalExtensions.SkillDirectories(request.Directory)
                     .Where(d => !d.Contains(".codex")).ToList() },
-                Permissions = new() { OnRequest = (permission, _) => Task.FromResult(
-                    Allowed(permission, request) ? Microsoft.Copilot.Rpc.PermissionDecision.ApproveOnce() : Microsoft.Copilot.Rpc.PermissionDecision.UserNotAvailable()) }
+                Permissions = new() { OnRequest = (permission, _) => DecideAsync(permission, request, token) }
             };
             await using var session = await client.CreateSessionAsync(options, token);
             if (cloud) await checkpoint(session.SessionId);
@@ -82,9 +81,35 @@ public sealed class AgentSessions : IAgentSessions
         }
     }
 
+    private async Task<Microsoft.Copilot.Rpc.PermissionDecision> DecideAsync(PermissionRequest permission, AgentRequest request, CancellationToken ct)
+    {
+        if (permission.ManagedApprovalRequired is true ||
+            permission is PermissionRequestRead { RequestSandboxBypass: true } or
+                PermissionRequestWrite { RequestSandboxBypass: true } or
+                PermissionRequestShell { RequestSandboxBypass: true } or PermissionRequestShell { RequestSandboxPermissive: true })
+            return Microsoft.Copilot.Rpc.PermissionDecision.UserNotAvailable();
+        if (Allowed(permission, request)) return Microsoft.Copilot.Rpc.PermissionDecision.ApproveOnce();
+        var cloud = request.Provider == "copilot-cloud";
+        var description = permission switch
+        {
+            PermissionRequestShell shell when request.Write || shell.ReadOnly == true =>
+                $"Run in {shell.ResolvedWorkingDirectory ?? request.Directory ?? request.Repository}\n{shell.FullCommandText}",
+            PermissionRequestMcp mcp when request.Write || mcp.ReadOnly == true =>
+                $"MCP · {mcp.ServerName} / {mcp.ToolName}\n{System.Text.Json.JsonSerializer.Serialize(mcp.Args)}",
+            PermissionRequestRead read when cloud => $"Read cloud file {read.ResolvedPath ?? read.Path}",
+            PermissionRequestWrite write when cloud && request.Write => $"Edit cloud file {write.ResolvedPath ?? write.FileName}\n{write.Diff}",
+            _ => null
+        };
+        if (description == null || approvals == null || request.ProjectId == Guid.Empty)
+            return Microsoft.Copilot.Rpc.PermissionDecision.UserNotAvailable();
+        return await approvals.AskAsync(request.ProjectId, request.Provider, description, ct)
+            ? Microsoft.Copilot.Rpc.PermissionDecision.ApproveOnce()
+            : Microsoft.Copilot.Rpc.PermissionDecision.Reject("Permission denied or expired.");
+    }
+
     private static bool Allowed(PermissionRequest permission, AgentRequest request)
     {
-        if (permission.ManagedApprovalRequired is true || request.Directory == null) return false;
+        if (request.Directory == null) return false;
         string? path = permission switch
         {
             PermissionRequestRead read => read.ResolvedPath,
