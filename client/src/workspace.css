@@ -1,0 +1,83 @@
+.workspace {
+  --bg:#f6f6f4; --ink:#242725; --muted:#626963; --line:#dcdfda; --primary:#952a3f; --wash:#f5e9ea;
+  --accent:#92273d; --fault:#a31a2d;
+}
+.workspace[data-theme=dark] {
+  --bg:#171a19; --paper:#212523; --ink:#f3f2ef; --muted:#b6bcb6; --line:#414843;
+  --wash:#422b31; --accent:#f5a5b5; --fault:#ffb8b8;
+}
+header { border-top:4px solid #952a3f }
+.brand { color:var(--ink); gap:20px }
+.brand img { width:123px; height:auto }
+.brand span { border-left:1px solid var(--line); padding-left:20px; line-height:1.3 }
+.brand:hover { text-decoration:none }
+[data-theme=dark] .brand img { filter:brightness(0) invert(1) }
+button.primary:hover { background:#761f32 }
+button.primary { box-shadow:0 1px 3px #3e0d1515 }
+.welcome { box-shadow:0 2px 5px #24272505 }
+select { font:inherit; color:var(--ink); background:var(--paper); border:1px solid var(--line); padding:9px 12px; border-radius:8px; max-width:100% }
+label select { display:block; width:100%; margin-top:7px }
+dialog { max-height:90dvh; overflow:auto }
+.open { margin-top:22px; width:100%; justify-content:center }
+.choices, .picker, .context, .panel, .metrics, .starter { border:1px solid var(--line); border-radius:12px }
+.choices { display:flex; margin:20px 0; padding:4px; gap:3px; background:var(--bg) }
+.choices button { flex:1; justify-content:center; background:transparent; border:0 }
+button[aria-pressed=true] { background:var(--wash); color:var(--accent) }
+.picker { margin:12px 0; max-height:210px; overflow:auto }
+.picker button { display:grid; text-align:left; width:100%; border:none; border-radius:0; gap:3px; overflow-wrap:anywhere }
+.picker small, .small, .path, time { color:var(--muted); font-size:12px; overflow-wrap:anywhere }
+.picker p { margin:12px }
+.small { margin:10px 0 14px }
+.back { margin:35px 0 14px; width:fit-content }
+.project-title h1 { overflow-wrap:anywhere }
+.goal { max-width:78ch }
+.board-layout { display:grid; grid-template-columns:230px minmax(0,1fr); align-items:start; gap:26px }
+.board nav { display:grid; gap:5px; margin-bottom:20px }
+.board nav button { padding:13px 15px; gap:11px; background:transparent; border-color:transparent }
+.board nav button:hover { background:var(--paper) }
+.board nav button[aria-pressed=true] { background:var(--wash); color:var(--accent) }
+nav button span { margin-left:auto; font-size:12px }
+.context, .panel { background:var(--paper); padding:20px; overflow-wrap:anywhere }
+.context .kicker { margin:0 }
+.context p { margin-bottom:12px }
+.panel { padding:26px; min-width:0 }
+.panel h2 { font-size:22px }
+.history { max-height:42vh; overflow:auto; margin:18px 0 }
+.starter { padding:34px 24px; text-align:center; background:var(--bg); border-style:dashed }
+.starter svg { color:var(--accent) }
+.starter h3 { font-size:17px; margin:8px 0 }
+.starter p { margin:4px auto; max-width:42ch }
+article { padding:16px 0; border-top:1px solid var(--line) }
+article p, .task p, .context li { white-space:pre-wrap; margin:9px 0 14px; font-size:13px }
+time { margin-left:12px }
+.wrap { flex-wrap:wrap; margin:12px 0 }
+summary { cursor:pointer; color:var(--accent); font-weight:570; font-size:13px; padding:11px 0 }
+details + details { border-top:1px solid var(--line) }
+.task { padding:10px 0 }
+.task > summary { color:var(--ink); font-size:15px }
+.number { font-size:12px; color:var(--muted); margin:0 10px 0 4px }
+.badge { display:inline-block; float:right; background:var(--wash); color:var(--accent); font-size:11px; border-radius:20px; padding:4px 10px }
+ol, ul { padding-left:20px; max-height:260px; overflow:auto }
+pre { padding:16px; background:var(--bg); border-radius:8px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:360px; overflow:auto; font-size:12px }
+.metrics { display:flex; padding:20px; margin:22px 0; justify-content:space-around; text-align:center; gap:7px }
+.metrics div { font-size:12px; color:var(--muted) }
+.metrics strong { display:block; color:var(--ink); font-size:26px }
+@media (max-width:800px) {
+  .crumb { display:none }
+  .brand:has(+ .crumb) { margin-right:auto }
+  .board-layout { grid-template-columns:minmax(0,1fr); gap:16px }
+  .board nav { display:flex; flex-wrap:wrap; margin:0 0 14px }
+  .board nav button { padding:8px; gap:6px }
+  .context { padding:16px }
+  .context h3 { margin-top:10px }
+  .panel { padding:16px }
+  .brand img { width:96px }
+  .brand { font-size:16px; gap:10px }
+  .brand span { padding-left:10px }
+  .bar { gap:2px }
+  .panel .row { flex-wrap:wrap }
+  .row.project-title { align-items:flex-start }
+  .project-title h1 { font-size:24px }
+  .project-title button { padding:8px }
+  .board nav button svg { display:none }
+}
