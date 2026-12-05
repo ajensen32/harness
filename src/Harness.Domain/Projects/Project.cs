@@ -8,6 +8,8 @@ public sealed class Project
 
     private Project() { } // EF materializes persisted values.
 
+    public string? LocalPath { get; private init; }
+    public bool LocalOnly { get; private init; }
     public Guid Id { get; private init; }
     public string Repository { get; private init; } = "";
     public string Goal { get; private init; } = "";
@@ -17,7 +19,7 @@ public sealed class Project
         value?.Trim() is { Length: <= 140 } slug &&
         Regex.IsMatch(slug, @"\A[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?/(?!\.{1,2}\z)[a-zA-Z0-9._-]{1,100}\z");
 
-    public static Project Register(string repository, string goal)
+    public static Project Register(string repository, string goal, string? localPath = null, bool localOnly = false)
     {
         if (!IsRepository(repository))
             throw new ArgumentException("Use owner/repository.", nameof(repository));
@@ -28,6 +30,8 @@ public sealed class Project
         return new Project
         {
             Id = Guid.NewGuid(),
+            LocalPath = localPath,
+            LocalOnly = localOnly,
             Repository = repository.Trim().ToLowerInvariant(),
             Goal = goal.Trim(),
             CreatedAt = DateTimeOffset.UtcNow

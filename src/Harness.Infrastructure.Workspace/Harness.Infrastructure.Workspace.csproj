@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Harness.Application/Harness.Application.csproj" />
+  </ItemGroup>
+</Project>

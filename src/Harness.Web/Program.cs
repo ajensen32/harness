@@ -1,3 +1,6 @@
+using Harness.Application.Workspace;
+using Harness.Application.Workspace.DiscoverRepositories;
+using Harness.Infrastructure.Workspace;
 using Harness.Application.Runtime;
 using Harness.Application.Runtime.CheckRuntime;
 using Harness.Infrastructure.Ai;
@@ -10,6 +13,13 @@ using Mediator;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<WorkspaceErrors>();
+var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+var roots = builder.Configuration["Harness:Roots"]?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+    ?? [Path.Combine(home, "source", "repos"), Path.Combine(home, "Projects"), Path.Combine(home, "GitHub"),
+        Path.Combine(home, "Documents", "GitHub"), Path.Combine(home, "OneDrive", "Documents", "ChatGPT")];
+builder.Services.AddSingleton<ILocalWorkspace>(new LocalWorkspace(roots,
+    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Harness", "worktrees")));
 builder.Services.AddSingleton<IRuntimeProbe, CopilotRuntimeProbe>();
 builder.Services.AddExceptionHandler<ValidationErrors>();
 builder.Services.AddValidatorsFromAssemblyContaining<ListProjectsValidator>();
@@ -39,6 +49,8 @@ app.UseStaticFiles();
 await app.Services.MigrateAsync();
 app.MapGet("/health", () => Results.Ok());
 app.MapProjects();
+app.MapGet("/api/repositories", async (string? folder, bool? github, IMediator mediator, CancellationToken ct) =>
+    Results.Ok(await mediator.Send(new DiscoverRepositoriesQuery(folder, github == true), ct)));
 app.MapPost("/api/runtime/{runtime}/check", async (string runtime, IMediator mediator, CancellationToken ct) =>
     await mediator.Send(new CheckRuntimeQuery(runtime), ct)
         ? Results.Ok(new { available = true })

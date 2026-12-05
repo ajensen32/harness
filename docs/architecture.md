@@ -2,7 +2,7 @@
 
 ## What runs today
 
-Harness is a single-user application. A React and Vite client calls a .NET 10 Minimal API on the same origin. PostgreSQL 17 persists normalized GitHub repository names and goals. Registration records local intent. GitHub identity, access and repository existence are unverified. The Runtime dialog can verify a local Copilot SDK process.
+Harness is a single-user application. A React and Vite client calls a .NET 10 Minimal API on the same origin. PostgreSQL 17 persists normalized GitHub repository names and goals. Registration records local intent. The optional GitHub selector uses GitHub CLI or Git Credential Manager for github.com. Manual registrations remain unverified. Local discovery reads Git metadata and supports explicit folders. No credentials are stored in the registry. The Runtime dialog can verify a local Copilot SDK process.
 
 ```text
 React area → Web endpoint → Mediator → validator → application handler
@@ -18,7 +18,8 @@ React area → Web endpoint → Mediator → validator → application handler
 | Application | Business areas, operations, ports, results and validation | Domain |
 | Infrastructure.Persistence | EF context, migrations, SQL and storage adapters | Application |
 | Infrastructure.Ai | Copilot SDK, provider protocols, process lifetime and model adapters | Application |
-| Web | HTTP transport, error mapping, composition and static delivery | Application and both infrastructure projects |
+| Infrastructure.Workspace | Local Git, worktrees and GitHub HTTP access | Application |
+| Web | HTTP transport, error mapping, composition and static delivery | Application and the infrastructure projects |
 | client | Area screens, forms, accessibility and browser requests | HTTP contracts only |
 
 Use stable business capabilities for area names. A screen may collect several areas. Moving a navigation link should not rename a use case. Add a directory with its first implementation.
