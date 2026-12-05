@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Harness.Application/Harness.Application.csproj" />
+    <Project Path="src/Harness.Domain/Harness.Domain.csproj" />
+    <Project Path="src/Harness.Infrastructure.Persistence/Harness.Infrastructure.Persistence.csproj" />
+    <Project Path="src/Harness.Web/Harness.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Harness.Application.Tests/Harness.Application.Tests.csproj" />
+    <Project Path="tests/Harness.Domain.Tests/Harness.Domain.Tests.csproj" />
+    <Project Path="tests/Harness.Infrastructure.Persistence.Tests/Harness.Infrastructure.Persistence.Tests.csproj" />
+    <Project Path="tests/Harness.Web.Tests/Harness.Web.Tests.csproj" />
+  </Folder>
+</Solution>
