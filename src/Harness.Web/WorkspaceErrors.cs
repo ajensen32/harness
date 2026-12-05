@@ -9,6 +9,7 @@ internal sealed class WorkspaceErrors : IExceptionHandler
     {
         string? message = exception switch
         {
+            Harness.Domain.Delivery.DeliveryConflict conflict => conflict.Message,
             WorkspaceException error => error.Message,
             UnauthorizedAccessException => "This folder or operation is not accessible.",
             HttpRequestException => "The provider could not be reached.",

@@ -55,6 +55,36 @@ namespace Harness.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Projects");
                 });
+
+            modelBuilder.Entity("Harness.Infrastructure.Persistence.Delivery.BoardRow", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ProjectId");
+
+                    b.ToTable("BoardRow");
+                });
+
+            modelBuilder.Entity("Harness.Infrastructure.Persistence.Delivery.BoardRow", b =>
+                {
+                    b.HasOne("Harness.Domain.Projects.Project", null)
+                        .WithOne()
+                        .HasForeignKey("Harness.Infrastructure.Persistence.Delivery.BoardRow", "ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }
