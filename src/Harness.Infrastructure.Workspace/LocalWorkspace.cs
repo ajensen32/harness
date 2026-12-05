@@ -49,7 +49,7 @@ public sealed class LocalWorkspace(string[] roots, string worktreeRoot) : ILocal
     }
 
     private static Task<string?> Git(string path, CancellationToken ct, params string[] args) =>
-        CommandLine.RunAsync("git", ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + Path.Combine(path, ".git", "harness-disabled-hooks"),
+        CommandLine.RunAsync("git", ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + (OperatingSystem.IsWindows() ? "NUL" : "/dev/null"),
             "-C", path, .. args], ct, seconds: 60);
 
     public async Task<Checkout> InspectAsync(string path, CancellationToken ct)

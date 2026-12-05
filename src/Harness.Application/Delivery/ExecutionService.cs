@@ -46,6 +46,8 @@ public sealed class ExecutionService(IDeliveryStore store, ILocalWorkspace local
                 }, ct);
                 var evidence = item.Worktree == null ? null :
                     await local.InspectChangesAsync(item.Worktree, item.BaseRevision!, ct);
+                if (evidence != null && string.IsNullOrWhiteSpace(evidence.Summary) && string.IsNullOrWhiteSpace(evidence.Diff))
+                    throw new WorkspaceException("No worktree changes were found. Agent response: " + response.Text);
                 var pull = Regex.Match(response.Text,
                     @"https://github\.com/" + Regex.Escape(state.Project.Repository) + @"/pull/(\d+)", RegexOptions.IgnoreCase);
                 item.Report(response.Text, evidence == null ? null : evidence.Summary + "\n" + evidence.Diff,

@@ -14,9 +14,11 @@ internal static class LocalExtensions
             repo == null ? "" : Path.Combine(repo, ".github", "skills") }.Where(Directory.Exists).ToArray();
 
     public static string[] Skills(string? repo) => SkillDirectories(repo)
+        .Concat(new[] { Path.Combine(Copilot, "installed-plugins"), Path.Combine(Codex, "plugins", "cache") }
+            .Where(Directory.Exists))
         .SelectMany(dir => Directory.EnumerateFiles(dir, "SKILL.md", new EnumerationOptions
         {
-            IgnoreInaccessible = true, RecurseSubdirectories = true, MaxRecursionDepth = 4,
+            IgnoreInaccessible = true, RecurseSubdirectories = true, MaxRecursionDepth = 8,
             AttributesToSkip = FileAttributes.ReparsePoint
         })).Select(path => Path.GetFileName(Path.GetDirectoryName(path))!).Distinct().Order().ToArray();
 

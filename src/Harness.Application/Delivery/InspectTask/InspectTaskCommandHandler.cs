@@ -23,6 +23,8 @@ public sealed class InspectTaskCommandHandler(IDeliveryStore store, ILocalWorksp
         else if (item.Worktree != null)
             evidence = await local.InspectChangesAsync(item.Worktree, item.BaseRevision!, ct);
         else throw new DeliveryConflict("Link a GitHub pull request number or check the remote session.");
+        if (pull == null && string.IsNullOrWhiteSpace(evidence.Summary) && string.IsNullOrWhiteSpace(evidence.Diff))
+            throw new DeliveryConflict("There are no changes in this worktree yet.");
         var report = evidence.Summary + "\n" + evidence.Head + "\n" + evidence.Diff;
         if (request.Reviewer != null)
         {
