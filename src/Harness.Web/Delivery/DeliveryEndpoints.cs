@@ -1,0 +1,23 @@
+using Harness.Application.Delivery.GetBoard;
+using Harness.Application.Delivery.RecordDecision;
+using Harness.Application.Delivery.CreatePlan;
+using Harness.Application.Delivery.ApproveTask;
+using Harness.Application.Delivery.ReviewTask;
+using Harness.Application.Delivery.DismissImprovement;
+using Mediator;
+
+namespace Harness.Web;
+
+internal static class DeliveryEndpoints
+{
+    public static void MapDelivery(this IEndpointRouteBuilder routes)
+    {
+        var group = routes.MapGroup("/api/delivery");
+        group.MapGet("/{id:guid}", (Guid id, IMediator m, CancellationToken ct) => m.Send(new GetBoardQuery(id), ct));
+        group.MapPost("/decisions", (RecordDecisionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+        group.MapPost("/plans", (CreatePlanCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+        group.MapPost("/approve", (ApproveTaskCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+        group.MapPost("/review", (ReviewTaskCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+        group.MapPost("/dismiss", (DismissImprovementCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+    }
+}

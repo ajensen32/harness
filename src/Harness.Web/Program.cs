@@ -49,6 +49,7 @@ app.UseStaticFiles();
 await app.Services.MigrateAsync();
 app.MapGet("/health", () => Results.Ok());
 app.MapProjects();
+app.MapDelivery();
 app.MapGet("/api/repositories", async (string? folder, bool? github, IMediator mediator, CancellationToken ct) =>
     Results.Ok(await mediator.Send(new DiscoverRepositoriesQuery(folder, github == true), ct)));
 app.MapPost("/api/runtime/{runtime}/check", async (string runtime, IMediator mediator, CancellationToken ct) =>
