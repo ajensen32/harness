@@ -18,6 +18,8 @@ public static class Versions
     {
         var current = await store.LoadAsync(id, ct);
         if (current.Version != version) throw new DeliveryConflict("This project changed. Refresh before continuing.");
+        if (current.Board.Items.Any(i => i.State == "Running"))
+            throw new DeliveryConflict("A worker is active. Wait for its result before changing this project.");
         return current;
     }
 }

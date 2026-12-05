@@ -1,3 +1,4 @@
+using Harness.Application.Delivery.InspectTask;
 using Harness.Application.Delivery.InspectRuntime;
 using Harness.Application.Delivery.DiscussProject;
 using Harness.Application.Delivery.GetBoard;
@@ -21,6 +22,7 @@ internal static class DeliveryEndpoints
         group.MapPost("/decisions", (RecordDecisionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/plans", (CreatePlanCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/approve", (ApproveTaskCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+        group.MapPost("/inspect", (InspectTaskCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/review", (ReviewTaskCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/dismiss", (DismissImprovementCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
     }
