@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness Architecture"
+  short_description: "Apply the Harness architecture workflow"
+  default_prompt: "Use $harness-architecture to work on this change in Harness."

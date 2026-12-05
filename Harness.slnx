@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Harness.Application.Tests/Harness.Application.Tests.csproj" />
+    <Project Path="tests/Harness.Architecture.Tests/Harness.Architecture.Tests.csproj" />
     <Project Path="tests/Harness.Domain.Tests/Harness.Domain.Tests.csproj" />
     <Project Path="tests/Harness.Infrastructure.Ai.Tests/Harness.Infrastructure.Ai.Tests.csproj" />
     <Project Path="tests/Harness.Infrastructure.Persistence.Tests/Harness.Infrastructure.Persistence.Tests.csproj" />

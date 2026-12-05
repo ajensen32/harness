@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness Web API"
+  short_description: "Apply the Harness web-api workflow"
+  default_prompt: "Use $harness-web-api to work on this change in Harness."
