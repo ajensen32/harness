@@ -1,5 +1,14 @@
 name: harness
 services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:${HARNESS_PORT:-5187}:8080"
+    environment:
+      ConnectionStrings__Harness: Host=postgres;Database=harness;Username=postgres;Password=${HARNESS_DB_PASSWORD:?Set HARNESS_DB_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
   postgres:
     image: postgres:17-alpine
     environment:

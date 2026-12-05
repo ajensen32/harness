@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test'
+
+test('register, reload, inspect, filter and reject a duplicate', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Add your first project')).toBeVisible()
+  await page.getByRole('button', { name: 'Add project' }).click()
+  const dialog = page.getByRole('dialog')
+  const enter = async (repository: string) => {
+    await dialog.getByLabel('GitHub repository').fill(repository)
+    await dialog.getByLabel('Project goal').fill('Reduce build times')
+    await dialog.getByRole('button', { name: 'Save project' }).click()
+  }
+  await enter('malformed')
+  await expect(dialog.getByRole('alert')).toContainText('valid owner/name')
+  await enter('Sample/Engine')
+  const repo = page.getByRole('button', { name: /sample\/engine/ })
+  await expect(repo).toBeVisible()
+  await page.reload()
+  await repo.click()
+  await expect(dialog).toContainText('Reduce build times')
+  await expect(dialog.getByRole('link')).toHaveAttribute('href', 'https://github.com/sample/engine')
+  await page.keyboard.press('Escape')
+  const input = page.getByRole('searchbox')
+  await input.fill('absent')
+  await expect(repo).toHaveCount(0)
+  await input.fill('ENGINE')
+  await expect(repo).toBeVisible()
+  await page.getByRole('button', { name: 'Add project' }).click()
+  await enter('sample/ENGINE')
+  await expect(dialog.getByRole('alert')).toContainText('already')
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 375, height: 720 })
+  await page.getByRole('button', { name: 'Use dark theme' }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Use light theme' })).toBeVisible()
+  await expect(repo).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+
+test('local runtime responds inside the app image', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Runtime' }).click()
+  await page.getByRole('button', { name: 'Check runtime' }).click()
+  await expect(page.getByRole('status')).toHaveText('Local runtime responded', { timeout: 25000 })
+})
+
+test('reject cross-site API calls', async ({ request }) => {
+  const result = await request.post('/api/runtime/copilot/check', { headers: { 'Sec-Fetch-Site': 'cross-site' } })
+  expect(result.status()).toBe(403)
+})
