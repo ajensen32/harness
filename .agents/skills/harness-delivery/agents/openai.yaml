@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness Delivery"
+  short_description: "Apply the Harness delivery workflow"
+  default_prompt: "Use $harness-delivery to work on this change in Harness."

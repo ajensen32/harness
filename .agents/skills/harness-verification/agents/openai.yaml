@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness Verification"
+  short_description: "Apply the Harness verification workflow"
+  default_prompt: "Use $harness-verification to work on this change in Harness."

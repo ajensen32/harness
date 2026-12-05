@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness Copilot"
+  short_description: "Apply the Harness copilot workflow"
+  default_prompt: "Use $harness-copilot to work on this change in Harness."

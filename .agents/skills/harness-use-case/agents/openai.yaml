@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness Use Case"
+  short_description: "Apply the Harness use-case workflow"
+  default_prompt: "Use $harness-use-case to work on this change in Harness."

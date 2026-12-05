@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness Postgres"
+  short_description: "Apply the Harness postgres workflow"
+  default_prompt: "Use $harness-postgres to work on this change in Harness."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harness Documentation"
+  short_description: "Apply the Harness documentation workflow"
+  default_prompt: "Use $harness-documentation to work on this change in Harness."

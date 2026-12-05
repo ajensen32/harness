@@ -1,7 +1,10 @@
 # Engineering guide
 
-Harness targets a single developer on one machine. The local application owns requirements, decisions and approvals. Cloud providers carry out approved work. The initial architecture is under review.
+Start with [the architecture review](architecture.md) and [delivery status](roadmap.md). Distinguish implemented features from proposals awaiting approval.
 
-The intended stack is .NET 10, EF Core, PostgreSQL 17, React, Vite and Docker Compose. Use one coherent change per branch and include the verification evidence in its pull request.
+- [Run the local workspace and tests](development.md)
+- [Verification by change type](testing.md)
+- [Generated project, use case, migration and skill index](reference.md)
+- [Agent instructions](../AGENTS.md)
 
-[Run and test the project registry](development.md)
+When changing a feature, update its tests and the relevant guide in the same branch. Regenerate the inventory with `node scripts/reference.mjs --write` and check it with `node scripts/reference.mjs`. Human review covers claims that automation cannot validate.
