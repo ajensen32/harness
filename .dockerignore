@@ -1,0 +1,14 @@
+**
+!Directory.Build.props
+!global.json
+!src/**/*.csproj
+!src/**/*.cs
+!src/**/packages.lock.json
+!src/Harness.Web/appsettings.json
+src/**/bin/
+src/**/obj/
+!client/package*.json
+!client/src/**
+!client/index.html
+!client/tsconfig.json
+!client/vite.config.ts

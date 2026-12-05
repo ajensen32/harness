@@ -1,0 +1,78 @@
+* { box-sizing: border-box }
+body, button, input, textarea { font: 14px/1.5 'Inter Variable', sans-serif }
+.workspace {
+  --bg: #f8f9fb; --paper: white; --ink: #191b22; --muted: #626879; --line: #e1e4ea;
+  --primary: #5042cf; --wash: #f0effe; --accent: #594bdd; --fault: #b12533;
+  background: var(--bg); color: var(--ink); min-height: 100dvh; padding-bottom: 40px;
+}
+[data-theme=dark] {
+  color-scheme: dark; --bg: #121318; --paper: #1a1c23; --ink: #efeff6; --muted: #a8acbb;
+  --line: #323541; --wash: #302c4d; --accent: #aca1ff; --fault: #ffa2a2;
+}
+.bar, .brand, .row, button, .actions, .search, a, .repo { display: flex; align-items: center }
+header { background: var(--paper); border-bottom: 1px solid var(--line) }
+.bar { max-width: 1360px; height: 72px; padding: 0 5%; margin: auto; gap: 15px }
+.brand { gap: 10px; font-size: 20px; font-weight: 680; letter-spacing: -.8px; margin-right: auto }
+.brand svg { color: var(--accent) }
+.crumb { padding-left: 18px; border-left: 1px solid var(--line); margin: 0 auto 0 3px; color: var(--muted); font-size: 13px }
+.brand:has(+ .crumb) { margin-right: 0 }
+main { width: min(1040px, 90%); margin: 0 auto }
+h1, h2, h3, p { margin: 0 }
+h1 { font-size: 34px; font-weight: 640; letter-spacing: -1.4px }
+h2 { font-size: 23px; line-height: 1.22; font-weight: 625; letter-spacing: -.85px; overflow-wrap: anywhere }
+h3 { margin-top: 24px; font-size: 14px }
+.row { justify-content: space-between; gap: 12px }
+.heading { margin: 66px 0 28px }
+button, input, textarea { color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px }
+button, a { gap: 7px; cursor: pointer; font-weight: 550; font-size: 13px }
+button:hover { background: var(--bg); border-color: var(--muted) }
+button:disabled { opacity: .6; cursor: wait }
+button svg { width: 17px; height: 17px; flex: none }
+button.primary { color: white; background: var(--primary); border-color: transparent; box-shadow: 0 2px 4px #20165318 }
+button.primary:hover { background: #4235b6 }
+button.subtle, button.icon { color: var(--muted); border-color: transparent; padding: 8px }
+button.icon { border-radius: 50% }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+.welcome { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4%; padding: 56px 6.5%;
+  background: linear-gradient(112deg, var(--paper) 42%, var(--wash)); border: 1px solid var(--line);
+  border-radius: 18px; box-shadow: 0 4px 8px #20224503 }
+.welcome img { width: 100%; max-width: 440px }
+.kicker { margin-bottom: 17px; text-transform: uppercase; letter-spacing: 1.6px; font-size: 11px; color: var(--accent); font-weight: 700 }
+.welcome h2 { font-size: clamp(24px, 2.4vw, 32px); letter-spacing: -1.25px }
+p { color: var(--muted); line-height: 1.65; margin: 12px 0 25px }
+.welcome p { max-width: 360px; font-size: 15px; margin: 14px 0 26px }
+dialog { color: var(--ink); background: var(--paper); border: 1px solid var(--line); padding: 28px; width: min(460px, 92vw); border-radius: 16px; box-shadow: 0 20px 90px #10083c25 }
+dialog::backdrop { background: #10142d55; backdrop-filter: blur(3px) }
+label { font-size: 13px; font-weight: 580; display: block; margin: 18px 0 }
+input, textarea { width: 100%; font-weight: 400 }
+label input, textarea { display: block; margin-top: 7px }
+textarea { min-height: 112px; resize: vertical }
+.actions { justify-content: flex-end; gap: 8px; margin-top: 24px }
+[role=alert] { color: var(--fault) }
+.tools, .detail { color: var(--muted); font-size: 13px }
+.search { width: min(68%, 320px); position: relative }
+.search svg { position: absolute; left: 13px }
+.search input { padding-left: 40px }
+.list { background: var(--paper); border-radius: 12px; margin-top: 20px; border: 1px solid var(--line); overflow: hidden }
+.list p { padding: 20px; margin: 0 }
+.project { text-align: left; gap: 16px; padding: 22px; width: 100%; border: 0; border-radius: 0; color: var(--muted) }
+.project:focus-visible { outline-offset: -4px }
+.project + .project { border-top: 1px solid var(--line) }
+.repo { flex: none; justify-content: center; width: 40px; height: 40px; background: var(--wash); color: var(--accent); border-radius: 10px }
+.summary { min-width: 0; flex: 1; font-weight: 400 }
+.summary > * { display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
+.summary strong { color: var(--ink); font-size: 15px; font-weight: 600; margin-bottom: 4px }
+.goal { white-space: pre-wrap; overflow-wrap: anywhere }
+a { color: var(--accent); text-decoration: none }
+a:hover { text-decoration: underline }
+@media (max-width: 680px) {
+  .bar { height: 60px; gap: 8px }
+  .crumb { display: none }
+  .brand:has(+ .crumb) { margin-right: auto }
+  .heading { margin: 32px 0 20px }
+  h1 { font-size: 28px }
+  .welcome { display: flex; flex-direction: column-reverse; gap: 18px; padding: 22px 26px 34px; background: linear-gradient(var(--wash), var(--paper) 55%) }
+  .welcome img { width: 80%; max-width: 240px }
+  .project { padding: 16px; gap: 10px }
+  dialog { padding: 22px }
+}

@@ -24,6 +24,18 @@ builder.Services.AddPersistence(builder.Configuration.GetConnectionString("Harne
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.Use(async (context, next) =>
+{
+    var site = context.Request.Headers["Sec-Fetch-Site"].ToString();
+    if (context.Request.Path.StartsWithSegments("/api") && site is "cross-site" or "same-site")
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next();
+});
+app.UseDefaultFiles();
+app.UseStaticFiles();
 await app.Services.MigrateAsync();
 app.MapGet("/health", () => Results.Ok());
 app.MapProjects();
