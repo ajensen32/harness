@@ -14,6 +14,8 @@ using Mediator;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
+builder.Services.AddScoped<ExecutionService>();
+builder.Services.AddHostedService<DeliveryWorker>();
 builder.Services.AddSingleton<IAgentSessions, AgentSessions>();
 builder.Services.AddExceptionHandler<WorkspaceErrors>();
 var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -21,7 +23,7 @@ var roots = builder.Configuration["Harness:Roots"]?.Split(Path.PathSeparator, St
     ?? [Path.Combine(home, "source", "repos"), Path.Combine(home, "Projects"), Path.Combine(home, "GitHub"),
         Path.Combine(home, "Documents", "GitHub"), Path.Combine(home, "OneDrive", "Documents", "ChatGPT")];
 builder.Services.AddSingleton<ILocalWorkspace>(new LocalWorkspace(roots,
-    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Harness", "worktrees")));
+    builder.Configuration["Harness:Worktrees"] ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Harness", "worktrees")));
 builder.Services.AddSingleton<IRuntimeProbe, CopilotRuntimeProbe>();
 builder.Services.AddExceptionHandler<ValidationErrors>();
 builder.Services.AddValidatorsFromAssemblyContaining<ListProjectsValidator>();
