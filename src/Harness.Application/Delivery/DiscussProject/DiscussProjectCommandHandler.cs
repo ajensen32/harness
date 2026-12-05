@@ -12,7 +12,7 @@ public sealed class DiscussProjectCommandHandler(IDeliveryStore store, IAgentSes
         var context = AgentBrief.Context(state);
         var instructions = request.Plan ? AgentBrief.Planning : AgentBrief.Discovery;
         var prompt = instructions + "\n" + context + "\nNew request: " + request.Text;
-        var answer = await agents.RunAsync(new(request.Provider, prompt, state.Project.Repository, state.Project.LocalPath),
+        var answer = await agents.RunAsync(new(request.Provider, prompt, state.Project.Repository, state.Project.LocalPath, ProjectId: request.ProjectId),
             _ => Task.CompletedTask, ct);
         state.Board.Record("You", request.Text);
         if (request.Plan)

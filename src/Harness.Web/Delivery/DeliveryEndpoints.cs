@@ -1,3 +1,5 @@
+using Harness.Application.Delivery.AnswerPermission;
+using Harness.Application.Delivery.ListPermissions;
 using Harness.Application.Delivery.InspectTask;
 using Harness.Application.Delivery.InspectRuntime;
 using Harness.Application.Delivery.DiscussProject;
@@ -17,6 +19,12 @@ internal static class DeliveryEndpoints
     {
         var group = routes.MapGroup("/api/delivery");
         group.MapGet("/{id:guid}", (Guid id, IMediator m, CancellationToken ct) => m.Send(new GetBoardQuery(id), ct));
+        group.MapGet("/permissions/{id:guid}", (Guid id, IMediator m, HttpResponse response, CancellationToken ct) =>
+        {
+            response.Headers.CacheControl = "no-store";
+            return m.Send(new ListPermissionsQuery(id), ct);
+        });
+        group.MapPost("/permissions", (AnswerPermissionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapGet("/runtime", (Guid? projectId, IMediator m, CancellationToken ct) => m.Send(new InspectRuntimeQuery(projectId), ct));
         group.MapPost("/chat", (DiscussProjectCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/decisions", (RecordDecisionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));

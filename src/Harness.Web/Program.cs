@@ -15,6 +15,7 @@ using Mediator;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 builder.Services.AddScoped<ExecutionService>();
+builder.Services.AddSingleton<ToolApprovals>();
 builder.Services.AddHostedService<DeliveryWorker>();
 builder.Services.AddSingleton<IAgentSessions, AgentSessions>();
 builder.Services.AddExceptionHandler<WorkspaceErrors>();

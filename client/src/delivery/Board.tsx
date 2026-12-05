@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, ChevronRight, ListChecks, MessagesSquare, Plus, RefreshCw, Send, Inbox } from 'lucide-react'
 import { projectName } from '../projects/api'
 import { api, type BoardData, type Submit, useInventory } from './api'
+import { Permissions } from './Permissions'
 import { Task } from './Task'
 import { Dialog } from '../Dialog'
 
@@ -78,6 +79,7 @@ export function Board({ id }: { id: string }) {
         </div>
       </aside>
       <section className="panel">
+        {(active || busy === 'chat' || busy === 'inspect') && <Permissions projectId={id}/>}
         {error && <p role="alert">{error}</p>}
         {busy && <p role="status">{busy === 'chat' ? 'Waiting for your agent…' : 'Updating the workspace…'}</p>}
         {tab === 'Discussion' && <>
