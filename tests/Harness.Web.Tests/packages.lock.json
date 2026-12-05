@@ -531,12 +531,19 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )"
         }
       },
+      "harness.infrastructure.workspace": {
+        "type": "Project",
+        "dependencies": {
+          "Harness.Application": "[1.0.0, )"
+        }
+      },
       "harness.web": {
         "type": "Project",
         "dependencies": {
           "Harness.Application": "[1.0.0, )",
           "Harness.Infrastructure.Ai": "[1.0.0, )",
-          "Harness.Infrastructure.Persistence": "[1.0.0, )"
+          "Harness.Infrastructure.Persistence": "[1.0.0, )",
+          "Harness.Infrastructure.Workspace": "[1.0.0, )"
         }
       }
     }

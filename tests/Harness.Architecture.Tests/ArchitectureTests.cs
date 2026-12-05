@@ -25,7 +25,8 @@ public class ArchitectureTests
             ["Application"] = ["Domain"],
             ["Infrastructure.Persistence"] = ["Application"],
             ["Infrastructure.Ai"] = ["Application"],
-            ["Web"] = ["Application", "Infrastructure.Persistence", "Infrastructure.Ai"]
+            ["Infrastructure.Workspace"] = ["Application"],
+            ["Web"] = ["Application", "Infrastructure.Persistence", "Infrastructure.Ai", "Infrastructure.Workspace"]
         };
         var solution = XDocument.Load(Path.Combine(Root, "Harness.slnx")).Descendants("Project")
             .Select(e => (string)e.Attribute("Path")!).ToHashSet();

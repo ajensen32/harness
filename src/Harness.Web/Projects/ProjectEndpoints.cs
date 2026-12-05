@@ -6,7 +6,7 @@ namespace Harness.Web;
 
 internal static class ProjectEndpoints
 {
-    internal sealed record Registration(string Repository, string Goal);
+    internal sealed record Registration(string Repository, string Goal, string? LocalPath = null);
 
     public static void MapProjects(this IEndpointRouteBuilder routes)
     {
@@ -16,7 +16,7 @@ internal static class ProjectEndpoints
 
         projects.MapPost("/", async (Registration request, IMediator mediator, CancellationToken ct) =>
         {
-            var result = await mediator.Send(new RegisterProjectCommand(request.Repository, request.Goal), ct);
+            var result = await mediator.Send(new RegisterProjectCommand(request.Repository, request.Goal, request.LocalPath), ct);
             return result is null
                 ? Results.Problem(statusCode: 409, title: "This repository is already registered.")
                 : Results.Json(result, statusCode: 201);

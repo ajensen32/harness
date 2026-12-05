@@ -10,7 +10,7 @@ public class ProjectTests
     [Fact]
     public async Task DuplicateRegistrationDoesNotReportSuccess()
     {
-        var handler = new RegisterProjectCommandHandler(new Store());
+        var handler = new RegisterProjectCommandHandler(new Store(), null!);
         Assert.Null(await handler.Handle(new("acme/test", "Goal"), default));
     }
 

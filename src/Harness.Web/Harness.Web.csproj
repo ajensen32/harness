@@ -7,5 +7,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Harness.Infrastructure.Ai\Harness.Infrastructure.Ai.csproj" />
+    <ProjectReference Include="..\Harness.Infrastructure.Workspace\Harness.Infrastructure.Workspace.csproj" />
   </ItemGroup>
 </Project>

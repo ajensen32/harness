@@ -290,6 +290,12 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.12, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )"
         }
+      },
+      "harness.infrastructure.workspace": {
+        "type": "Project",
+        "dependencies": {
+          "Harness.Application": "[1.0.0, )"
+        }
       }
     }
   }
