@@ -1,3 +1,4 @@
+using Harness.Application.Delivery;
 using Harness.Application.Workspace;
 using Harness.Application.Workspace.DiscoverRepositories;
 using Harness.Infrastructure.Workspace;
@@ -13,6 +14,7 @@ using Mediator;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
+builder.Services.AddSingleton<IAgentSessions, AgentSessions>();
 builder.Services.AddExceptionHandler<WorkspaceErrors>();
 var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 var roots = builder.Configuration["Harness:Roots"]?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
