@@ -18,7 +18,7 @@ try {
     if (!$ready) { throw 'Test host did not become ready' }
     npm --prefix client test
     if ($LASTEXITCODE) { throw 'Playwright failed' }
-    $saved = docker compose -p $project exec -T postgres psql -U postgres -d harness -Atc 'SELECT "Repository", "Goal" FROM "Projects"'
+    $saved = docker compose -p $project exec -T postgres psql -U postgres -d harness -Atc 'SELECT "Repository", "Goal" FROM "Projects" WHERE "Repository" = ''sample/engine'''
     if ($LASTEXITCODE -or "$saved" -ne 'sample/engine|Reduce build times') { throw 'Unexpected stored project' }
     Write-Host 'Verified the saved project directly in PostgreSQL.'
 } finally {

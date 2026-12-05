@@ -21,6 +21,7 @@ public sealed class DeliveryBoard
         Revision++;
         foreach (var item in Items.Where(x => x.State is "Draft" or "Queued")) item.State = "Superseded";
         Record("Decision", text);
+        Evaluate();
     }
 
     public void Propose(IReadOnlyList<Proposal> proposals)

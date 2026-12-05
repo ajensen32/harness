@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, BookMarked, ChevronRight, Plus, Search } from 'lucide-react'
-import { listProjects, type Project } from './api'
+import { listProjects, projectName, type Project } from './api'
 import { Register } from './Register'
 import { Dialog } from '../Dialog'
 import diagram from './diagram.svg'
@@ -18,7 +18,7 @@ export function Projects() {
     })
     return () => controller.abort()
   }, [])
-  const filtered = projects?.filter(p => p.repository.includes(search.trim().toLowerCase()))
+  const filtered = projects?.filter(p => projectName(p).toLowerCase().includes(search.trim().toLowerCase()))
   const add = <button className="primary" onClick={() => setAdding(true)}><Plus/>Add project</button>
   return <>
     <div className="row heading">
@@ -29,9 +29,9 @@ export function Projects() {
       : !projects ? <p role="status">Loading projects…</p>
       : projects.length === 0 ? <section className="welcome">
         <div>
-          <div className="kicker">Getting started</div>
+          <div className="kicker">Engineering workspace</div>
           <h2>Add your first project</h2>
-          <p>Choose a repository and describe the outcome you want. Harness keeps each project’s goal in your local workspace.</p>
+          <p>Choose a GitHub repository or a folder on this computer. Capture decisions, plan small changes and review the results here.</p>
           {add}
         </div>
         <img src={diagram} alt=""/>
@@ -44,7 +44,7 @@ export function Projects() {
         <div className="list">
           {filtered?.length ? filtered.map(p => <button className="project" key={p.id} onClick={() => setSelected(p)}>
             <span className="repo"><BookMarked size={20}/></span>
-            <span className="summary"><strong>{p.repository}</strong><span>{p.goal}</span></span>
+            <span className="summary"><strong>{projectName(p)}</strong><span>{p.goal}</span></span>
             <ChevronRight size={18}/>
           </button>) : <p>No matching repositories.</p>}
         </div>
@@ -54,13 +54,15 @@ export function Projects() {
       setAdding(false)
       setSearch('')
     }}/>}
-    {selected && <Dialog title={selected.repository} close={() => setSelected(undefined)}>
+    {selected && <Dialog title={projectName(selected)} close={() => setSelected(undefined)}>
       <h3>Project goal</h3>
       <p className="goal">{selected.goal}</p>
       <div className="row detail">
         <span>Added {new Date(selected.createdAt).toLocaleDateString()}</span>
-        <a href={'https://github.com/' + selected.repository} target="_blank" rel="noreferrer">Open on GitHub <ArrowUpRight size={15}/></a>
+        {!selected.localOnly && <a href={'https://github.com/' + selected.repository} target="_blank" rel="noreferrer">Open on GitHub <ArrowUpRight size={15}/></a>}
       </div>
+      {selected.localPath && <p className="path">{selected.localPath}</p>}
+      <button className="primary open" onClick={() => { location.hash = selected.id }}>Open workspace <ChevronRight/></button>
     </Dialog>}
   </>
 }

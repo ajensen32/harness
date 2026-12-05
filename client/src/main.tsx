@@ -1,12 +1,21 @@
 import { createRoot } from 'react-dom/client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Activity, Moon, Sun } from 'lucide-react'
 import { Projects } from './projects/Projects'
 import { Runtime } from './runtime/Runtime'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
+import './workspace.css'
+import logo from './tenaska.svg'
+import { Board } from './delivery/Board'
 
 function Workspace() {
+  const [current, select] = useState(location.hash.slice(1))
+  useEffect(() => {
+    const change = () => select(location.hash.slice(1))
+    window.addEventListener('hashchange', change)
+    return () => window.removeEventListener('hashchange', change)
+  }, [])
   const [runtime, showRuntime] = useState(false)
   const [dark, setDark] = useState(() => localStorage.getItem('mode') === 'dark')
   function changeTheme() {
@@ -16,9 +25,7 @@ function Workspace() {
   return <div className="workspace" data-theme={dark ? 'dark' : 'light'}>
     <header>
       <div className="bar">
-        <div className="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-          <path fill="currentColor" d="M2 6 9 2v10l10-6v-1l7-4v21l-7 4V14L9 20v3l-7 4z"/>
-        </svg>Harness</div>
+        <a className="brand" href="#" aria-label="Tenaska Harness projects"><img src={logo} alt="Tenaska"/><span>Harness</span></a>
         <span className="crumb">Local workspace</span>
         <button className="subtle" onClick={() => showRuntime(true)}><Activity size={16}/>Runtime</button>
         <button className="icon" aria-label={dark ? 'Use light theme' : 'Use dark theme'} onClick={changeTheme}>
@@ -26,8 +33,8 @@ function Workspace() {
         </button>
       </div>
     </header>
-    <main><Projects/></main>
-    {runtime && <Runtime close={() => showRuntime(false)}/>}
+    <main>{current ? <Board key={current} id={current}/> : <Projects/>}</main>
+    {runtime && <Runtime projectId={current} close={() => showRuntime(false)}/>}
   </div>
 }
 
