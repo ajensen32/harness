@@ -1,3 +1,5 @@
+using Harness.Application.Delivery.InspectRuntime;
+using Harness.Application.Delivery.DiscussProject;
 using Harness.Application.Delivery.GetBoard;
 using Harness.Application.Delivery.RecordDecision;
 using Harness.Application.Delivery.CreatePlan;
@@ -14,6 +16,8 @@ internal static class DeliveryEndpoints
     {
         var group = routes.MapGroup("/api/delivery");
         group.MapGet("/{id:guid}", (Guid id, IMediator m, CancellationToken ct) => m.Send(new GetBoardQuery(id), ct));
+        group.MapGet("/runtime", (Guid? projectId, IMediator m, CancellationToken ct) => m.Send(new InspectRuntimeQuery(projectId), ct));
+        group.MapPost("/chat", (DiscussProjectCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/decisions", (RecordDecisionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/plans", (CreatePlanCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/approve", (ApproveTaskCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
