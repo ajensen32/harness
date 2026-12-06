@@ -20,22 +20,33 @@ public sealed class LocalAgentToolPreferences : IAgentToolPreferences
 
     public async Task<AgentToolPreferences?> GetAsync(Guid projectId, string account, CancellationToken ct)
     {
-        if (projectId == Guid.Empty || string.IsNullOrWhiteSpace(account)) return null;
+        if (string.IsNullOrWhiteSpace(account)) return null;
         var path = FilePath(projectId, account);
+        async Task<AgentToolPreferences?> Read(string file)
+        {
+            if (!File.Exists(file)) return null;
+            await using var input = File.OpenRead(file);
+            return await JsonSerializer.DeserializeAsync<AgentToolPreferences>(input, Json, ct);
+        }
         await Gate.WaitAsync(ct);
         try
         {
-            if (!File.Exists(path)) return null;
-            await using var input = File.OpenRead(path);
-            return await JsonSerializer.DeserializeAsync<AgentToolPreferences>(input, Json, ct);
+            var local = await Read(path);
+            if (projectId == Guid.Empty || local is { Inherited: false }) return local;
+            var defaults = await Read(FilePath(Guid.Empty, account));
+            if (defaults == null && local == null) return null;
+            defaults ??= new(["tool:glob", "tool:grep", "tool:web_fetch", "tool:view"]);
+            return defaults with { Inherited = true, Servers = local?.Servers,
+                EnabledTools = [.. defaults.EnabledTools.Where(id => id.StartsWith("tool:")),
+                    .. (local?.EnabledTools ?? []).Where(id => !id.StartsWith("tool:"))] };
         }
-        catch (JsonException) { return null; }
+        catch (JsonException) { return new([], false); }
         finally { Gate.Release(); }
     }
 
     public async Task SaveAsync(Guid projectId, string account, AgentToolPreferences preferences, CancellationToken ct)
     {
-        if (projectId == Guid.Empty || string.IsNullOrWhiteSpace(account))
+        if (string.IsNullOrWhiteSpace(account))
             throw new ArgumentException("A project and account are required.");
         var path = FilePath(projectId, account);
         await Gate.WaitAsync(ct);

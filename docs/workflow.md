@@ -6,7 +6,7 @@
 4. Send a message in Discussion. The primary chooses between answering, research, clarification and planning. Use the wrench to select tools. Enter sends and Shift+Enter inserts a newline. Attach up to four UTF-8 text or code files, PNG, JPEG or WebP images totaling at most 5 MiB. Text files must be at most 100,000 characters each. Dictation uses browser speech recognition, which may transmit audio to a browser service. Use Windows voice typing if the browser cannot support it.
 5. Save a decision or answer a question in the project Inbox. Check the file list, scope, exclusions, dependencies and tests. Add a draft manually if desired. Cloud approval requires exact relative file paths. Scope additions require a revised draft. The brief sent to GitHub includes approved task fields. Put every necessary requirement in these fields.
 6. Approve one eligible cloud task. Review the repository, model and account before confirming. The default branch and commit are resolved at approval. A changed base blocks submission. A paid task can create a draft PR. Signing out or pausing the host does not cancel a remote task.
-7. Review evidence and independent findings. A GitHub workflow may require human approval. Use Refresh evidence after checks finish, or after a reviewed prerequisite merges. A missing check remains incomplete. Draft delivery ends with acceptance. Merge requires a separate policy grant. Deployment is unavailable. Record active minutes when accepting, revising or cancelling a task.
+7. Review evidence and independent findings. A GitHub workflow may require human approval. Use Refresh evidence after checks finish, or after a reviewed prerequisite merges. A missing check remains incomplete. Draft delivery ends with acceptance. Merge requires a separate policy grant. Deployment is unavailable. Expand **Time spent** to correct the optional estimate. It counts short intervals between interactions in the task and excludes long idle gaps. Add planning or rework elsewhere manually. Analytics uses recorded effort per accepted change.
 
 ## Moving around the workspace
 
@@ -57,6 +57,17 @@ In Agents, select a completed request and choose Run review. Open Review setting
 While a review runs, Agents shows the saved queue time, elapsed time and observed Copilot activity. When output starts streaming, the counter measures received characters. A dropped viewing connection does not cancel the worker. Reopening Agents restores the current progress or the saved result.
 
 Every new completed review explains the outcome under **Why this result**, lists what was checked and describes limitations. Expand **Review activity and evidence** for review milestones, cited source events and the detailed report when available. Older runs retain their original evidence and may have no assessment. Rerunning creates a separate attempt and may spend Copilot credits.
+
+## Reading a work plan
+
+Use Discussion to request a change. Open Work plan to review each proposed unit of cloud work. A plan version identifies a revision of that task. Advanced → Add task creates an independent draft. The inspector keeps these under Standalone tasks. A completed conversation can still have separate implementation work pending. The independent reviewer gives advice from the diff. Verification depends on the recorded checks, scope and commit.
+
+## Settings and local browser
+
+- Connections lists discovered sources. An enabled server is trusted for the current project. Test starts a temporary session and shows a timestamp, OAuth status where available and advertised tools. Sign in again opens the provider flow for a remote server. Local commands may manage credentials outside Copilot. Edit imported definitions at the source. Add server manages project-only HTTPS endpoints without credentials or query strings. Saving an edit requires trusting the endpoint again.
+- Tools lists runtime capabilities and explains restrictions on local execution. Skills shows local previews and exclusions. Models separates selectable SDK entries from excluded ones. The list does not guarantee cloud availability. Use account defaults for built-ins and model choices across projects.
+- Start the application under test separately. Open Browser and paste a loopback URL with a port above 1023. Click the preview, use Manual controls or describe a check with exact expected text. Draft check shares the visible page text and control labels with Copilot. Review the steps, then choose Step or Run check. Pause takes effect after the current action. Each action refreshes the image, event list and page snapshot. Use Read page to refresh after asynchronous changes.
+- Save screenshot adds the image to Discussion and optionally a task. Discuss result drafts a message for editing. Changing views closes the browser. Use disposable data and review [the network limits](adr/0007-local-verification.md) first.
 
 ## Recovery
 

@@ -41,16 +41,25 @@ test('local runtime responds inside the app image', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Runtime' }).click()
   await page.getByRole('button', { name: 'Check runtime' }).click()
-  await expect(page.getByRole('status',{name:'Runtime check'})).toHaveText('Local runtime responded', { timeout: 25000 })
+  await expect(page.getByRole('status', { name: 'Runtime check' })).toHaveText('Local runtime responded', {
+    timeout: 25000
+  })
 })
 
 test('reject cross-site API calls', async ({ request }) => {
-  const result = await request.post('/api/runtime/copilot/check', { headers: { 'Sec-Fetch-Site': 'cross-site' } })
+  const result = await request.post('/api/runtime/copilot/check', {
+    headers: { 'Sec-Fetch-Site': 'cross-site' }
+  })
   expect(result.status()).toBe(403)
 })
 
-test('save durable decisions, draft tasks, supersede stale work and review improvement proposals', async ({ page, request }) => {
-  const created = await request.post('/api/projects', { data: { repository: 'example/plans', goal: 'Plan changes' } })
+test('save durable decisions, draft tasks, supersede stale work and review improvement proposals', async ({
+  page,
+  request
+}) => {
+  const created = await request.post('/api/projects', {
+    data: { repository: 'example/plans', goal: 'Plan changes' }
+  })
   expect(created.status()).toBe(201)
   await page.goto('/')
   await page.getByRole('button', { name: /example\/plans/ }).click()
@@ -59,9 +68,10 @@ test('save durable decisions, draft tasks, supersede stale work and review impro
   await page.getByRole('button', { name: 'Save decision' }).click()
   await expect(page.getByText('Decisions · 1')).toBeVisible()
   await page.getByRole('button', { name: /Work plan/ }).click()
+  await page.getByText('Advanced', { exact: true }).click()
   await page.getByRole('button', { name: 'Add task' }).click()
   await page.getByLabel('Task title').fill('Validate imports')
-  await page.getByLabel('Scope',{exact:true}).fill('Reject corrupt files')
+  await page.getByLabel('Scope', { exact: true }).fill('Reject corrupt files')
   await page.getByLabel('Acceptance check').fill('Cover valid and invalid input')
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page.locator('.task').getByText('Draft', { exact: true })).toBeVisible()
@@ -70,7 +80,7 @@ test('save durable decisions, draft tasks, supersede stale work and review impro
   await page.getByRole('button', { name: 'Create revised draft' }).click()
   await expect(page.locator('.task').getByText('Superseded', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /Discussion/ }).click()
-  page.once('dialog', d => d.accept())
+  page.once('dialog', (d) => d.accept())
   await page.getByLabel('Project message').fill('Add checks for empty input.')
   await page.getByRole('button', { name: 'Save decision' }).click()
   await expect(page.getByText('Decisions · 2')).toBeVisible()
@@ -81,9 +91,10 @@ test('save durable decisions, draft tasks, supersede stale work and review impro
   await expect(page.getByText('Approve and queue')).toHaveCount(0)
   const task = page.locator('details.task').first()
   await task.locator('summary').first().click()
+  await task.getByText(/Time spent ·/).click()
   await task.getByLabel(/Active human minutes/).fill('7')
   await task.getByRole('button', { name: 'Save minutes' }).click()
-  await expect(task.getByText(/7 saved/)).toHaveCount(1)
+  await expect(task.getByText(/7 min recorded/)).toHaveCount(1)
   await page.getByRole('button', { name: /Inbox/ }).click()
   await expect(page.getByText(/planning · 2 revised tasks/)).toBeVisible()
   await page.getByText('Supporting tasks · 2').click()

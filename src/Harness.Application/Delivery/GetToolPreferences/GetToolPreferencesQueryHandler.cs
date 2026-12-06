@@ -14,6 +14,6 @@ public sealed class GetToolPreferencesQueryHandler(IAgentToolPreferences prefere
         var saved = await preferences.GetAsync(request.ProjectId, request.Account, ct);
         if (saved != null) return saved;
         var catalog = await tools.DiscoverAsync(state.Project.LocalPath, request.Account, ct);
-        return new AgentToolPreferences(catalog.Tools.Where(t => t.Eligible).Select(t => t.Id).ToArray(), true);
+        return new AgentToolPreferences(catalog.Tools.Where(t => t.Eligible && t.Id != "tool:skill" && t.Id.StartsWith("tool:")).Select(t => t.Id).ToArray(), true, Inherited: true);
     }
 }

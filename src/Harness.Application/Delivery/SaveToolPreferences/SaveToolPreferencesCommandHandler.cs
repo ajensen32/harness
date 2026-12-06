@@ -15,7 +15,14 @@ public sealed class SaveToolPreferencesCommandHandler(IAgentToolPreferences pref
             throw new Harness.Domain.Delivery.DeliveryConflict("Select the account assigned to this project.");
         var ids = (request.EnabledTools ?? []).Where(x => !string.IsNullOrWhiteSpace(x) && x.Length <= 256)
             .Distinct(StringComparer.Ordinal).Take(512).ToArray();
-        var value = new AgentToolPreferences(ids, request.AutoAllowEligibleReads);
+        var value = new AgentToolPreferences(ids, request.AutoAllowEligibleReads, request.Servers, request.Inherited,
+            request.PreferredModel, request.ReviewModel);
+        if (request.SetDefaults)
+        {
+            var defaults = value with { EnabledTools = ids.Where(id => id.StartsWith("tool:", StringComparison.Ordinal)).ToArray(),
+                Servers = null, Inherited = false };
+            await preferences.SaveAsync(Guid.Empty, request.Account, defaults, ct);
+        }
         await preferences.SaveAsync(request.ProjectId, request.Account, value, ct);
         return value;
     }

@@ -9,6 +9,20 @@ namespace Harness.Infrastructure.Ai.Tests;
 public sealed class SyntheticMcpTests
 {
     [Fact]
+    public void InvalidEditorServerDoesNotDisableValidSiblings()
+    {
+        var options = new CreateSessionOptions();
+        var skipped = new List<string>();
+        McpSessionConfig.Apply(options, [
+            new("broken", "fixture", """{"type":"stdio","command":"node","envFile":"missing.env"}"""),
+            new("inputs", "fixture", """{"command":"node","args":["${input:missing}"]}"""),
+            new("working", "fixture", """{"command":"node","args":[],"type":"stdio"}"""),
+            new("web", "fixture", """{"url":"https://example.org/mcp"}""")], skipped.Add);
+        Assert.Equal(["broken", "inputs"], skipped);
+        Assert.Equal(["working", "web"], options.Mcp.Servers!.Keys);
+    }
+
+    [Fact]
     public async Task Selected_stdio_server_exposes_and_runs_a_synthetic_read_only_probe()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));

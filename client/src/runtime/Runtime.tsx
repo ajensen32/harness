@@ -1,3 +1,4 @@
+import { InventoryView } from './InventoryView'
 import { ToolPicker } from '../delivery/ToolPicker'
 import type { Summary } from '../overview/Overview'
 import { useState } from 'react'
@@ -5,7 +6,7 @@ import { RefreshCw } from 'lucide-react'
 import { api, useInventory } from '../delivery/api'
 
 export function Runtime({ projectId, projects = [] }: { projectId: string; projects?: Summary[] }) {
-  const [selected, choose] = useState(projectId)
+  const [selected, choose] = useState(projectId || localStorage.getItem('recent-project') || '')
   const target = projects.find((p) => p.id === selected) ?? projects[0]
   const [signing, sign] = useState(false)
   async function login() {
@@ -22,7 +23,7 @@ export function Runtime({ projectId, projects = [] }: { projectId: string; proje
     }
   }
   const [status, setStatus] = useState('Unchecked')
-  const { data, error, reload } = useInventory(projectId)
+  const { data, error, reload } = useInventory(target?.id || projectId)
   async function check() {
     setStatus('Checking…')
     try {
@@ -95,30 +96,6 @@ export function Runtime({ projectId, projects = [] }: { projectId: string; proje
               <summary>Terminal sign-in</summary>
               <pre>copilot login</pre>
             </details>
-            <details className="runtime-list">
-              <summary>Models, skills and integrations</summary>
-              {(
-                [
-                  ['Models', data.models.map((m) => m.name + ' · ' + m.id + (m.vision ? ' · vision' : ''))],
-                  ['MCP servers', data.servers],
-                  ['Tools', data.tools],
-                  ['Skills', data.skills],
-                  ['Plugins', data.plugins]
-                ] as const
-              ).map(([name, items]) => (
-                <details key={name}>
-                  <summary>
-                    {name} · {items.length}
-                  </summary>
-                  {!items.length && <p>None reported by this runtime.</p>}
-                  <ul>
-                    {items.map((t, i) => (
-                      <li key={i}>{t}</li>
-                    ))}
-                  </ul>
-                </details>
-              ))}
-            </details>
             <p className="small">
               Only the selected project’s approved work specification goes to the cloud worker. Desktop
               connectors and credentials stay local.
@@ -126,10 +103,17 @@ export function Runtime({ projectId, projects = [] }: { projectId: string; proje
           </>
         )}
       </section>
+      {!target && data && (
+        <section className="panel">
+          <h2>Copilot inventory</h2>
+          <p>Add a project to configure access.</p>
+          <InventoryView data={data} />
+        </section>
+      )}
       {target && (data || error) && (
         <section className="panel runtime-tools">
           <label>
-            Project for tools and MCP connections
+            Project
             <select value={target.id} onChange={(e) => choose(e.target.value)}>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -138,7 +122,13 @@ export function Runtime({ projectId, projects = [] }: { projectId: string; proje
               ))}
             </select>
           </label>
-          <ToolPicker key={target.id} projectId={target.id} account={target.account || data?.login || ''} />
+          <ToolPicker
+            inventory={data}
+            projectName={target.name}
+            key={target.id}
+            projectId={target.id}
+            account={target.account || data?.login || ''}
+          />
         </section>
       )}
     </>

@@ -1,3 +1,4 @@
+import { ReviewEvidence, safeReview } from '../ReviewEvidence'
 import { useMemo, useState, useRef, useEffect } from 'react'
 import {
   ArrowDown,
@@ -129,7 +130,11 @@ function exportContext(state: BoardData, request: RequestRecord, items: Item[]) 
 }
 
 function exportMarkdown(state: BoardData, request: RequestRecord | undefined, items: Item[]) {
-  const title = request?.text || state.project.name || state.project.repository
+  const title =
+    request?.text ||
+    (items.length ? 'Standalone tasks' : '') ||
+    state.project.name ||
+    state.project.repository
   const requirements = request?.requirements || []
   const lines = [
     `# ${safe(title)}`,
@@ -177,7 +182,7 @@ function exportMarkdown(state: BoardData, request: RequestRecord | undefined, it
       '',
       '### Evidence',
       safe(item.evidence || item.result || 'No verification evidence recorded.'),
-      item.review ? `Independent review: ${safe(item.review)}` : '',
+      item.review ? `Independent review: ${safe(safeReview(item.review))}` : '',
       '',
       '### Changes and files',
       ...(item.changes?.length
@@ -216,14 +221,12 @@ function exportMarkdown(state: BoardData, request: RequestRecord | undefined, it
     '',
     '## Activity and evidence'
   )
-  const history = state.board.history.filter(
-    (message) => !request?.id || !message.requestId || message.requestId === request.id
-  )
+  const history = state.board.history.filter((message) => (message.requestId || '') === (request?.id || ''))
   for (const message of history)
     lines.push(`- ${safe(message.at)} · ${safe(message.role)}: ${safe(message.text)}`)
   for (const item of items) {
     if (item.result) lines.push(`- ${safe(item.title)} result: ${safe(item.result)}`)
-    if (item.review) lines.push(`- ${safe(item.title)} independent review: ${safe(item.review)}`)
+    if (item.review) lines.push(`- ${safe(item.title)} independent review: ${safe(safeReview(item.review))}`)
   }
   const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
   const url = URL.createObjectURL(blob)
@@ -242,18 +245,18 @@ export function WorkspaceInspector({ state, onClose, initialId, submit, locked }
     return () => dialog.close()
   }, [])
   const requests = (state.board.requests || []) as RequestRecord[]
-  const [selectedRequestId, setSelectedRequestId] = useState(
-    () =>
-      state.board.items.find((t) => t.id === initialId)?.requestId ||
-      requests.find((request) => request.id === initialId)?.id ||
-      requests.at(-1)?.id ||
-      ''
+  const standalone = state.board.items.some((t) => !t.requestId)
+  const [selectedRequestId, setSelectedRequestId] = useState(() =>
+    state.board.items.some((t) => t.id === initialId && !t.requestId)
+      ? ''
+      : state.board.items.find((t) => t.id === initialId)?.requestId ||
+        requests.find((request) => request.id === initialId)?.id ||
+        requests.at(-1)?.id ||
+        ''
   )
   const request = requests.find((candidate) => candidate.id === selectedRequestId)
   const requestItems = useMemo(() => {
-    const filtered = state.board.items.filter(
-      (item) => !request?.id || !item.requestId || item.requestId === request.id
-    )
+    const filtered = state.board.items.filter((item) => (item.requestId || '') === (request?.id || ''))
     return filtered
   }, [state.board.items, request?.id])
   const [selectedItemId, selectItem] = useState(
@@ -267,7 +270,7 @@ export function WorkspaceInspector({ state, onClose, initialId, submit, locked }
   const [amendOpen, setAmendOpen] = useState(false)
   const requirements = request?.requirements || []
   const timeline = state.board.history
-    .filter((entry) => !request?.id || !entry.requestId || entry.requestId === request.id)
+    .filter((entry) => (entry.requestId || '') === (request?.id || ''))
     .slice()
     .reverse()
 
@@ -294,7 +297,12 @@ export function WorkspaceInspector({ state, onClose, initialId, submit, locked }
         <header className="inspector-head">
           <div>
             <p className="eyebrow">Project visibility</p>
-            <h2>{request?.text || state.project.name || state.project.repository}</h2>
+            <h2>
+              {request?.text ||
+                (standalone ? 'Standalone tasks' : '') ||
+                state.project.name ||
+                state.project.repository}
+            </h2>
             <p className="inspector-subtitle">
               {request?.status || 'Project overview'} · {requestItems.length} work{' '}
               {requestItems.length === 1 ? 'item' : 'items'}
@@ -306,7 +314,7 @@ export function WorkspaceInspector({ state, onClose, initialId, submit, locked }
         </header>
 
         <div className="inspector-toolbar">
-          {requests.length > 1 && (
+          {requests.length + (standalone ? 1 : 0) > 1 && (
             <label>
               Request
               <select
@@ -315,11 +323,12 @@ export function WorkspaceInspector({ state, onClose, initialId, submit, locked }
                   setSelectedRequestId(event.target.value)
                   const next = state.board.items.find(
                     (candidate) =>
-                      candidate.requestId === event.target.value && candidate.state !== 'Superseded'
+                      (candidate.requestId || '') === event.target.value && candidate.state !== 'Superseded'
                   )
                   selectItem(next?.id || '')
                 }}
               >
+                {standalone && <option value="">Standalone tasks</option>}
                 {requests.map((record) => (
                   <option key={record.id} value={record.id}>
                     {record.text.slice(0, 100)} · {record.status}
@@ -375,7 +384,7 @@ export function WorkspaceInspector({ state, onClose, initialId, submit, locked }
                           <span className="node-copy">
                             <strong>{candidate.title}</strong>
                             <small>
-                              {status} · plan {candidate.planVersion ?? candidate.revision}
+                              {status} · Plan version {candidate.planVersion ?? candidate.revision}
                             </small>
                           </span>
                           {candidate.pullNumber ? <GitPullRequest size={15} /> : <CircleDot size={15} />}
@@ -529,18 +538,14 @@ export function WorkspaceInspector({ state, onClose, initialId, submit, locked }
                 <p className="empty-note">No activity has been recorded for this request.</p>
               )}
             </section>
-            {state.board.questions.some(
-              (question) => !request?.id || !question.requestId || question.requestId === request.id
-            ) && (
+            {state.board.questions.some((question) => (question.requestId || '') === (request?.id || '')) && (
               <section className="inspector-section">
                 <div className="section-heading">
                   <h3>Questions and recorded answers</h3>
                 </div>
                 <ul className="question-records">
                   {state.board.questions
-                    .filter(
-                      (question) => !request?.id || !question.requestId || question.requestId === request.id
-                    )
+                    .filter((question) => (question.requestId || '') === (request?.id || ''))
                     .map((question) => (
                       <li key={question.id}>
                         <strong>{safe(question.text)}</strong>
@@ -561,7 +566,7 @@ export function WorkspaceInspector({ state, onClose, initialId, submit, locked }
                   <h3>
                     <FileText size={16} /> Implementation document
                   </h3>
-                  <span>v{item.planVersion ?? item.revision}</span>
+                  <span>Plan version {item.planVersion ?? item.revision}</span>
                 </div>
                 <h4>{item.title}</h4>
                 <a href={'#' + state.project.id + '/Plan/' + item.id}>Link to this revision</a>
@@ -678,14 +683,13 @@ export function WorkspaceInspector({ state, onClose, initialId, submit, locked }
                 <section>
                   <h5>Acceptance, tests and evidence</h5>
                   <Markdown text={item.acceptance} />
-                  {item.evidence && <pre>{safe(item.evidence)}</pre>}
-                  {item.result && <p>{safe(item.result)}</p>}
-                  {item.review && (
-                    <div>
-                      <strong>Independent review</strong>
-                      <Markdown text={item.review} />
-                    </div>
-                  )}
+                  <ReviewEvidence
+                    item={{
+                      ...item,
+                      evidence: item.evidence ? safe(item.evidence) : undefined,
+                      result: item.result ? safe(item.result) : undefined
+                    }}
+                  />
                   {state.board.history
                     .filter((entry) => entry.screenshot?.itemId === item.id)
                     .map(

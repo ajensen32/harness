@@ -36,6 +36,7 @@ builder.Services.AddSingleton<ActiveTurns>();
 builder.Services.AddSingleton<IFolderPicker, FolderPicker>();
 var clientRoot = builder.Configuration["Harness:ClientRoot"] ??
     Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", "client"));
+builder.Services.AddSingleton<Harness.Application.Delivery.BrowserAction.IBrowserHost>(_ => new BrowserHost(clientRoot));
 builder.Services.AddSingleton<IScreenshotStore>(new ScreenshotStore(clientRoot));
 builder.Services.AddOptions<DeliveryWorkerOptions>()
     .BindConfiguration(DeliveryWorkerOptions.Section)

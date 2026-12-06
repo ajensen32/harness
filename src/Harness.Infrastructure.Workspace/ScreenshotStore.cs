@@ -9,7 +9,7 @@ namespace Harness.Infrastructure.Workspace;
 public sealed class ScreenshotStore(string clientRoot) : IScreenshotStore
 {
     private readonly SemaphoreSlim gate = new(1, 1);
-    private static string Location(Guid project, Guid id) => Path.Combine(
+    internal static string Location(Guid project, Guid id) => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Harness", "screenshots", project.ToString("N"), id.ToString("N") + ".png");
 

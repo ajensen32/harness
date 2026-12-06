@@ -5,6 +5,7 @@ namespace Harness.Application.Delivery.AI.Primary;
 
 public sealed record PlanBatch(string Summary, Requirement[]? Requirements, Proposal[] Tasks)
 {
+    internal const string Malformed = "Copilot returned an incomplete structured response. Retry the request.";
     public static T Read<T>(string json)
     {
         json = json.Trim();
@@ -16,7 +17,7 @@ public sealed record PlanBatch(string Summary, Requirement[]? Requirements, Prop
                 return value;
         }
         catch (JsonException) { }
-        throw new DeliveryConflict("Copilot returned an incomplete structured response. Retry the request.");
+        throw new DeliveryConflict(Malformed);
     }
 
     public void Apply(WorkspaceState state, WorkRequest request, TurnStep[] trace)

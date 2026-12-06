@@ -10,7 +10,7 @@ React area → Minimal API → Mediator validation → application handler → d
 
 [ADR 1](adr/0001-layout.md) defines assembly directions and operation files. [ADR 2](adr/0002-storage.md) explains project identity and concurrency. [ADR 3](adr/0003-copilot.md) records the execution and authorization boundary. [ADR 4](adr/0004-ui.md) covers UI and host settings. [ADR 5](adr/0005-live-chat.md) covers the live transcript, scoped tool events, mid-turn instructions and linked repositories.
 
-[ADR 6](adr/0006-delegated-workflow.md) defines delegation, scoped decisions, local permissions and background reviews.
+[ADR 6](adr/0006-delegated-workflow.md) defines delegation, scoped decisions, local permissions and background reviews. [ADR 7](adr/0007-local-verification.md) defines optional integrations, reply recovery and the boundary between local checks and GitHub evidence.
 
 ## What generates each record
 

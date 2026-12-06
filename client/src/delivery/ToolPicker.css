@@ -179,3 +179,60 @@ dialog .tool-picker input[type='search'] {
     width: 100%;
   }
 }
+
+.inventory-tabs,
+.inventory-actions,
+.model-prefs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.inventory-tabs {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.inventory-tabs button,
+.inventory-actions button {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.inventory-tabs button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--on-primary, white);
+}
+.inventory-actions small {
+  flex: 1 1 14rem;
+}
+.inventory details,
+.inventory-line {
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+}
+.inventory details summary small {
+  display: block;
+  margin-top: 4px;
+}
+.inventory .markdown {
+  max-height: 24rem;
+  overflow: auto;
+  background: var(--bg);
+  padding: 14px;
+}
+.inventory code,
+.tool-picker pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.model-prefs label {
+  flex: 1 1 15rem;
+}
+.model-prefs {
+  padding-bottom: 16px;
+}
+.connection-warning {
+  color: var(--ink);
+  border-left: 3px solid #c48b32;
+  padding: 6px 10px;
+  background: var(--bg);
+}

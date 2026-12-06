@@ -43,6 +43,14 @@ internal static class DeliveryEndpoints
         group.MapPost("/permissions", (AnswerPermissionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/signin", (SignInCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapGet("/runtime", (Guid? projectId, IMediator m, CancellationToken ct) => m.Send(new InspectRuntimeQuery(projectId), ct));
+        group.MapPost("/browser", (Harness.Application.Delivery.BrowserAction.BrowserActionCommand message, HttpContext http, IMediator m, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            if (message.Action is "start" or "navigate" && Uri.TryCreate(message.Target, UriKind.Absolute, out var url)
+                && (url.Port == http.Connection.LocalPort || url.Port == http.Request.Host.Port))
+                throw new Harness.Domain.Delivery.DeliveryConflict("Choose the local application, not Harness.");
+            return m.Send(message, ct);
+        });
         group.MapPost("/screenshots", (CaptureScreenshotCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapGet("/screenshots/{projectId:guid}/{imageId:guid}", async (Guid projectId, Guid imageId, IMediator mediator,
             HttpResponse response, CancellationToken ct) =>

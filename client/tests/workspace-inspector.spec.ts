@@ -59,7 +59,19 @@ test('inspect request coverage, task revisions, redacted activity and Markdown e
     rollback: 'Revert the panel changes.',
     requirementIds: ['R1', 'R2']
   }
-  state.board.items = [previous, current]
+  state.board.items = [
+    previous,
+    current,
+    {
+      ...previous,
+      id: 'standalone',
+      title: 'Legacy standalone',
+      state: 'Review',
+      requestId: undefined,
+      review: '<function_calls> I ran the tests and all passed.',
+      evidence: '+const count = 1'
+    }
+  ]
   state.board.history.push({
     role: 'Copilot',
     text: 'Plan ready. Authorization header: Bearer supersecrettoken123456789',
@@ -83,6 +95,7 @@ test('inspect request coverage, task revisions, redacted activity and Markdown e
   const inspector = page.getByRole('region', { name: 'Project workspace inspector' })
   await expect(inspector).toBeInViewport({ ratio: 0.85 })
   await expect(inspector.getByRole('heading', { name: 'Add a settings panel' })).toBeVisible()
+  await expect(inspector.getByText('Legacy standalone')).toHaveCount(0)
   await expect(inspector.getByText('R2', { exact: true }).first()).toBeVisible()
   await expect(inspector.getByText('Unmapped')).toHaveCount(0)
   await expect(inspector.getByText('Bearer [redacted]', { exact: false })).toBeVisible()
@@ -111,4 +124,15 @@ test('inspect request coverage, task revisions, redacted activity and Markdown e
     await page.setViewportSize({ width, height: 844 })
     await expect.poll(() => activity.evaluate((el) => el.clientWidth)).toBeGreaterThan(190)
   }
+
+  await inspector.getByRole('combobox').first().selectOption('')
+  await expect(inspector.getByText('Legacy standalone').first()).toBeVisible()
+  await expect(inspector.getByText(/Older review hidden/)).toBeVisible()
+  await expect(inspector.getByText(/all passed/)).toHaveCount(0)
+  await expect(inspector.locator('.activity-list')).toHaveCount(0)
+  await inspector.getByText('Verification evidence', { exact: true }).click()
+  await expect(inspector.locator('.hljs-addition')).toContainText('const count')
+  const file = page.waitForEvent('download')
+  await inspector.getByRole('button', { name: 'Download code' }).click()
+  expect((await file).suggestedFilename()).toBe('snippet-diff.txt')
 })

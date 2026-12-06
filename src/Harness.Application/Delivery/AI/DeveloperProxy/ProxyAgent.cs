@@ -116,7 +116,7 @@ public sealed class ProxyAgent(IAgentSessions agents, ICloudTasks cloud, Executi
 
     public async Task ReviewResultAsync(WorkspaceState state, WorkRequest request, WorkItem item, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(item.Review))
+        if (item.Review?.StartsWith(Reviewer.IndependentReview.Header, StringComparison.Ordinal) != true)
         {
             await execution.InspectAsync(state, item, request.Model, ct);
             return;

@@ -61,3 +61,9 @@ See the [proposed comparison trials](autonomy-proposal.md) before testing additi
 ## Review and layout regressions
 
 Run [the live activity HTTP test](../tests/Harness.Web.Tests/Delivery/ReviewActivityTests.cs) and [responsive browser checks](../client/tests/responsive-reviews.spec.ts). Confirm that provider text never appears as a live JSON fragment and losing a viewer leaves the review active. Test a clean result, a finding with cited evidence, cancellation, unavailable evidence and an older saved run. Check both tool entry points with long server names, a populated search and both themes. In Chromium, Escape clears a populated search before a subsequent Escape closes the dialog.
+
+## Desktop browser and Settings
+
+Run the desktop host against an isolated test database. Set HARNESS_DESKTOP_TEST to its loopback base URL without a trailing slash. Run **node client/scripts/browser-test.mjs** from the repository root. The script creates a synthetic project, checks a local Copilot inventory with grep, skill previews and Haiku, saves preferences, and starts two temporary HTTP servers. It verifies browser controls, responsive widths, blocked writes and redirects, and screenshot retrieval. Set HARNESS_LIVE to 1 only when authorized to spend a small Copilot call on the generated check. The .NET live suite also exercises a broken synthetic editor definition and a static review. HARNESS_TEST_PR enables a separate read of a permitted GitHub pull request.
+
+Exercise employer OAuth renewal separately on a managed machine. Test sign-in required, user cancellation, expiry, connection loss and successful refresh. No fixture can prove a real provider issued a credential.

@@ -118,10 +118,27 @@ export type BoardData = {
     inbox: { reason: string; proposal: string; dismissed: boolean; sources?: string[] }[]
   }
 }
-export type Model = { id: string; name: string; vision: boolean; efforts: string[]; rate?: number }
+export type Model = {
+  id: string
+  name: string
+  vision: boolean
+  efforts: string[]
+  rate?: number
+  vendor?: string
+  restriction?: string
+}
 export type Inventory = {
   native: boolean
   models: Model[]
+  catalog?: Model[]
+  skillCards?: {
+    name: string
+    description: string
+    source: string
+    path?: string
+    content?: string
+    enabled: boolean
+  }[]
   tools: string[]
   notice?: string
   copilot: boolean

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Harness.Application.Delivery;
 
 namespace Harness.Infrastructure.Ai;
 
@@ -14,11 +15,16 @@ internal static class McpConfigDiscovery
         .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
         .Select(g => g.First()).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToArray();
 
-    public static McpDefinition[] Selected(string? directory, IEnumerable<string> ids)
+    public static McpDefinition[] WithManaged(string? directory, ManagedServer[]? servers) =>
+        Find(directory).Concat((servers ?? []).Select(s => new McpDefinition(s.Name, "Harness project",
+            JsonSerializer.Serialize(new { type = "http", url = s.Url, tools = new[] { "*" } }))))
+        .DistinctBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+
+    public static McpDefinition[] Selected(string? directory, IEnumerable<string> ids, ManagedServer[]? servers = null)
     {
         var names = ids.Where(x => x.StartsWith("mcp:", StringComparison.Ordinal))
             .Select(x => x[4..]).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return names.Count == 0 ? [] : Find(directory).Where(x => names.Contains(x.Name)).ToArray();
+        return names.Count == 0 ? [] : WithManaged(directory, servers).Where(x => names.Contains(x.Name)).ToArray();
     }
 
     private static IEnumerable<(string Path, string Source)> Paths(string? directory)

@@ -320,6 +320,10 @@
   grid-row: 1 / span 2;
   padding-top: 2px;
 }
+.activity-list li > div {
+  grid-column: 2;
+  min-width: 0;
+}
 .activity-list li > time {
   grid-column: 2;
   margin: 0;

@@ -137,39 +137,113 @@
   background: var(--bg);
   padding: 2px 4px;
 }
+
 .code-block {
-  position: relative;
+  margin: 12px 0;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #17212b;
+  color: #e3eaf4;
+}
+.code-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: #24313f;
+  font-size: 12px;
+}
+.code-actions strong {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.code-actions button {
+  padding: 6px;
+  min-height: 30px;
+  background: transparent;
+  border: 0;
+  color: #e3eaf4;
+}
+.code-actions svg {
+  width: 15px;
+  height: 15px;
+}
+.code-block pre,
+.markdown .code-block pre,
+.code-block pre code {
+  font:
+    13px/1.65 Consolas,
+    monospace;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  background: transparent;
+  color: inherit;
+  overflow: auto;
+  margin: 0;
+  border: none;
 }
 .code-block pre {
-  white-space: pre;
-  max-height: 420px;
-  border-radius: 4px;
-  padding: 17px 42px 17px 14px;
+  padding: 14px;
 }
 .code-block pre code {
   padding: 0;
 }
-.code-block button {
-  position: absolute;
-  right: 6px;
-  top: 6px;
-  background: var(--bg);
+.hljs-keyword,
+.hljs-literal {
+  color: #ff9ca9;
 }
-.table-scroll {
+.hljs-number,
+.hljs-attr,
+.hljs-variable {
+  color: #89d0ff;
+}
+.hljs-string,
+.hljs-addition {
+  color: #9be7ba;
+}
+.hljs-deletion {
+  color: #ff9e98;
+}
+.hljs-comment {
+  color: #a8b8c7;
+}
+.hljs-title,
+.hljs-type {
+  color: #f2cd8e;
+}
+.markdown {
+  min-width: 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.markdown .table-scroll {
   overflow: auto;
+  max-width: 100%;
 }
 .markdown table {
+  width: 100%;
   border-collapse: collapse;
   text-align: left;
   font-size: 14px;
 }
 .markdown td,
 .markdown th {
+  vertical-align: top;
   border: 1px solid var(--line);
-  padding: 6px 10px;
+  padding: 9px 12px;
+  word-break: normal;
+  overflow-wrap: normal;
+  min-width: 7rem;
 }
 .markdown th {
+  white-space: nowrap;
   background: var(--bg);
+}
+.markdown td:last-child {
+  min-width: 13rem;
 }
 .workflow .row {
   margin-bottom: 12px;

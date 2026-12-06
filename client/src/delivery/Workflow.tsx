@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   CircleCheck,
+  TriangleAlert,
   CircleX,
   LoaderCircle,
   Wrench,
@@ -23,15 +24,29 @@ export function Timeline({ steps, live = false }: { steps: Step[]; live?: boolea
         const end =
           tool && steps.find((e) => e.callId === s.callId && ['success', 'failure'].includes(e.kind))
         const running = live && (tool ? !end : i === visible.length - 1)
-        const Icon = running
-          ? LoaderCircle
-          : end && end.kind === 'failure'
-            ? CircleX
-            : tool
-              ? Wrench
-              : CircleCheck
+        const Icon =
+          s.kind === 'warning'
+            ? TriangleAlert
+            : running
+              ? LoaderCircle
+              : end && end.kind === 'failure'
+                ? CircleX
+                : tool
+                  ? Wrench
+                  : CircleCheck
         return (
-          <li key={i} className={running ? 'running' : end && end.kind === 'failure' ? 'fault' : ''}>
+          <li
+            key={i}
+            className={
+              s.kind === 'warning'
+                ? 'fault'
+                : running
+                  ? 'running'
+                  : end && end.kind === 'failure'
+                    ? 'fault'
+                    : ''
+            }
+          >
             <Icon size={15} />
             <span>
               {s.text}

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Harness.Application.Delivery.DiscussProject;
 using Harness.Application.Workspace;
 using Harness.Domain.Delivery;
@@ -25,17 +26,42 @@ public sealed class PrimaryAgent(IDeliveryStore store, IAgentSessions sessions)
         board.Requests.Add(request);
         board.Track(request, "You", cmd.Text + string.Concat(request.Attachments.Select(n => "\nAttached · " + n)));
         state = await store.SaveAsync(state, ct);
+        var claimedAt = request.ClaimedAt;
         var turn = cmd.Turn ?? new ChatTurn();
         try
         {
-            await RunAsync(state, request, turn, cmd.Files, cmd.Effort, ct);
-            return await store.SaveAsync(state, ct);
+            var original = RequestContext.Build(state, request);
+            var revision = board.Revision;
+            var claim = JsonSerializer.Serialize(request);
+            string? answer = null;
+            await RunAsync(state, request, turn, cmd.Files, cmd.Effort, ct, text => answer = text);
+            try { return await store.SaveAsync(state, ct); }
+            catch (DeliveryConflict) when (answer != null)
+            {
+                // Reapply only the pure response. Never repeat inference, external tools or a cloud dispatch.
+                var latest = await store.LoadAsync(cmd.ProjectId, ct);
+                var pending = latest.Board.Request(request.Id);
+                if (latest.Board.Revision != revision ||
+                    RequestContext.Build(latest, pending) != original || JsonSerializer.Serialize(pending) != claim)
+                    throw;
+                turn.Report("phase", "Keeping concurrent project updates and saving the response");
+                pending.Calls = request.Calls;
+                pending.ClaimedAt = null;
+                foreach (var note in turn.Additions)
+                {
+                    latest.Board.History.Add(note with { RequestId = pending.Id });
+                    pending.Corrections.Add(note.Text);
+                }
+                Process(latest, pending, answer, turn.Trace);
+                return await store.SaveAsync(latest, ct);
+            }
         }
         catch (Exception e)
         {
             using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(6));
             var saved = await store.LoadAsync(cmd.ProjectId, cleanup.Token);
             var pending = saved.Board.Request(request.Id);
+            if (pending.ClaimedAt != claimedAt || pending.CompletedAt != null) throw;
             pending.Calls = Math.Max(pending.Calls, request.Calls);
             pending.RetryAsPlan = request.RetryAsPlan;
             pending.Pause(e is WorkspaceException or DeliveryConflict ? e.Message :
@@ -47,7 +73,7 @@ public sealed class PrimaryAgent(IDeliveryStore store, IAgentSessions sessions)
     }
 
     public async Task RunAsync(WorkspaceState state, WorkRequest request, ChatTurn turn, ChatFile[]? files,
-        string? effort, CancellationToken ct)
+        string? effort, CancellationToken ct, Action<string>? received = null)
     {
         var board = state.Board;
         AgentBrief.CheckIdentity(board, request.Account);
@@ -67,9 +93,10 @@ public sealed class PrimaryAgent(IDeliveryStore store, IAgentSessions sessions)
         var prompt = PrimaryInstructions.Role + "\nProject data and user request:\n" + context + "\n" + instruction;
         var structured = request.Status == "Planning" || request.RetryAsPlan;
         if (structured) prompt += "\nReturn just the complete plan JSON matching the schema. No PLAN: prefix or fences. Use concise fields and at most five tasks in this batch.";
-        var result = await sessions.RunAsync(new(request.Model, prompt, state.Project.LocalPath, state.Project.Id,
+        var input = new AgentRequest(request.Model, prompt, state.Project.LocalPath, state.Project.Id,
             request.Account, files, effort, true, structured, turn,
-            ReadSources: request.Text + "\n" + board.Context?.Knowledge, ExternalReads: board.Context?.Policy?.ExternalReads ?? true, DatabaseReads: board.Context?.Policy?.Allows("databaseRead") == true), ct);
+            ReadSources: request.Text + "\n" + board.Context?.Knowledge, ExternalReads: board.Context?.Policy?.ExternalReads ?? true, DatabaseReads: board.Context?.Policy?.Allows("databaseRead") == true);
+        var result = await sessions.RunAsync(input, ct);
         request.Calls++;
         request.ClaimedAt = null;
         request.Error = null;
@@ -79,7 +106,24 @@ public sealed class PrimaryAgent(IDeliveryStore store, IAgentSessions sessions)
             request.Corrections.Add(entry.Text);
         }
         turn.Report("phase", "Recording response and validating workflow");
-        Process(state, request, result.Trim(), turn.Trace);
+        try { Process(state, request, result.Trim(), turn.Trace); }
+        catch (DeliveryConflict ex) when ((ex.Message == PlanBatch.Malformed || ex.Message == QuestionForms.Malformed) &&
+            request.Calls < (board.Context?.Policy?.MaxCalls ?? 20))
+        {
+            // Only parsing failures are retryable. Never retry a rejected transition.
+            turn.Report("phase", "Repairing an incomplete response once");
+            var repair = input with
+            {
+                Prompt = prompt + "\nAdditional instructions: " + string.Join("\n", request.Corrections) +
+                    "\nThe previous response was malformed. Return a complete response using the required format. " +
+                    (request.RetryAsPlan ? "Return only schema-compliant plan JSON with at most five tasks." : "Keep the reply concise."),
+                Structured = request.RetryAsPlan || structured, Discovery = false, Turn = null
+            };
+            result = await sessions.RunAsync(repair, ct);
+            request.Calls++;
+            Process(state, request, result.Trim(), turn.Trace);
+        }
+        received?.Invoke(result.Trim());
     }
 
     private sealed record FollowUp(Guid Id, string? Explanation, string? Text, string[]? Selections, string? Other, string? Note);

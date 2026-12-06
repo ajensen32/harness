@@ -1,33 +1,7 @@
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { useState, type ComponentPropsWithoutRef } from 'react'
-import { Copy, Check } from 'lucide-react'
-
-function CodeBlock({ children }: ComponentPropsWithoutRef<'pre'>) {
-  const [status, set] = useState('')
-  return (
-    <div className="code-block">
-      <button
-        className="icon"
-        aria-label="Copy code"
-        onClick={async (e) => {
-          const code = e.currentTarget.nextElementSibling?.textContent || ''
-          try {
-            await navigator.clipboard.writeText(code)
-            set('Copied')
-          } catch {
-            set('Select code to copy')
-          }
-          setTimeout(() => set(''), 2000)
-        }}
-      >
-        {status === 'Copied' ? <Check /> : <Copy />}
-        {status}
-      </button>
-      <pre>{children}</pre>
-    </div>
-  )
-}
+import { isValidElement } from 'react'
+import { CodeBlock } from './CodeBlock'
 
 export function Markdown({ text }: { text: string }) {
   return (
@@ -36,7 +10,15 @@ export function Markdown({ text }: { text: string }) {
         remarkPlugins={[remarkGfm]}
         skipHtml
         components={{
-          pre: CodeBlock,
+          pre: ({ children }) =>
+            isValidElement<{ children: string; className?: string }>(children) ? (
+              <CodeBlock
+                text={String(children.props.children)}
+                language={children.props.className?.replace(/^language-/, '')}
+              />
+            ) : (
+              <pre>{children}</pre>
+            ),
           img: ({ alt }) => <span>{alt || 'Image omitted'}</span>,
           a: ({ href, children }) =>
             href && /^https?:\/\//i.test(href) ? (

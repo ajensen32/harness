@@ -1,3 +1,5 @@
+import { Monitor } from 'lucide-react'
+import { BrowserPanel } from './BrowserPanel'
 import { Sheet, useNarrow } from '../layout/Sheet'
 import { defaultPolicy } from './Authority'
 import './Decisions.css'
@@ -57,6 +59,7 @@ export function Board({
   useEffect(() => {
     if (visible) show(initial)
   }, [visible, initial])
+  const [defaults, setDefaults] = useState<{ preferredModel?: string; reviewModel?: string }>({})
   const [choice, choose] = useState('')
   const [manual, create] = useState(false)
   const runtime = useInventory(id)
@@ -80,10 +83,31 @@ export function Board({
   const models = runtime.data?.models || []
   const model =
     models.find((m) => m.id === choice)?.id ||
+    models.find((m) => m.id === defaults.preferredModel)?.id ||
     models.find((m) => /haiku|flash/i.test(m.id))?.id ||
     models[0]?.id ||
     ''
   const account = runtime.data?.login || state?.board.context?.account || ''
+  useEffect(() => {
+    if (!account) return
+    const ctrl = new AbortController()
+    const read = () =>
+      api<{ preferredModel?: string; reviewModel?: string }>(
+        'tools/preferences?projectId=' + id + '&account=' + encodeURIComponent(account),
+        undefined,
+        ctrl.signal
+      )
+        .then(setDefaults)
+        .catch(() => {
+          if (!ctrl.signal.aborted) fail('Could not load model preferences.')
+        })
+    void read()
+    window.addEventListener('tool-preferences', read)
+    return () => {
+      ctrl.abort()
+      window.removeEventListener('tool-preferences', read)
+    }
+  }, [id, account])
   const context = state?.board.context || {
     name: state?.project.name || state?.project.repository || '',
     account,
@@ -258,7 +282,8 @@ export function Board({
       count: board.history.filter((m) => m.role !== 'Settings').length
     },
     { name: 'Work plan', icon: ListChecks, count: board.items.length },
-    { name: 'Inbox', icon: Inbox, count: inbox.length + questions.length }
+    { name: 'Inbox', icon: Inbox, count: inbox.length + questions.length },
+    { name: 'Browser', icon: Monitor, count: null }
   ]
   const workflow = (
     <>
@@ -345,7 +370,7 @@ export function Board({
           <button key={t.name} aria-pressed={tab === t.name} onClick={() => show(t.name)}>
             <t.icon />
             {t.name}
-            <span>{t.count}</span>
+            {t.count != null && <span>{t.count}</span>}
           </button>
         ))}
         <button
@@ -471,17 +496,33 @@ export function Board({
                   : 'You approve each task before it runs in the cloud.'}
             </p>
           </div>
+          {tab === 'Browser' && visible && (
+            <BrowserPanel
+              state={state}
+              model={model}
+              account={account}
+              refresh={async () => set(await api<BoardData>(id))}
+              discuss={(note) => {
+                write(text ? text + '\n' + note : note)
+                show('Discussion')
+              }}
+            />
+          )}
           {tab === 'Work plan' && (
             <>
               <div className="row">
                 <h2>Work plan</h2>
-                <button disabled={locked} className="primary" onClick={() => create(true)}>
-                  <Plus />
-                  Add task
-                </button>
+                <details>
+                  <summary>Advanced</summary>
+                  <button disabled={locked} onClick={() => create(true)}>
+                    <Plus />
+                    Add task
+                  </button>
+                </details>
               </div>
               <p className="small">
-                Approve one task at a time. Integrate accepted changes before starting dependent tasks.
+                Discussion creates implementation plans here. Each version describes the files and checks for
+                one cloud task. Advanced lets you draft a standalone task manually.
               </p>
               {!board.items.length && <p>Draft a plan in Discussion or add your first task here.</p>}
               {board.items.map((item, index) => (
@@ -489,6 +530,7 @@ export function Board({
                   onInspect={inspect}
                   key={item.id}
                   {...{ item, index, state, locked, submit, model, account }}
+                  reviewModel={defaults.reviewModel}
                 />
               ))}
             </>

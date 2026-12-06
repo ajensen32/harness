@@ -1,3 +1,5 @@
+import { useTaskTime } from './useTaskTime'
+import { ReviewEvidence } from './ReviewEvidence'
 import { CaptureButtons, ScreenshotView } from './Screenshots'
 import { Markdown } from './Markdown'
 import { useState } from 'react'
@@ -9,13 +11,15 @@ type Props = {
   state: BoardData
   locked: boolean
   submit: Submit
+  reviewModel?: string
   model: string
   account: string
   onInspect?: (id: string) => void
 }
 
-export function Task({ item, index, state, locked, submit, model, account, onInspect }: Props) {
+export function Task({ item, index, state, locked, submit, model, reviewModel, account, onInspect }: Props) {
   const [note, setNote] = useState('')
+  const { record, estimate } = useTaskTime(state.project.id + item.id)
   const [minutes, setMinutes] = useState('')
   const [cloud, setCloud] = useState('')
   const [identity, setIdentity] = useState('')
@@ -31,9 +35,21 @@ export function Task({ item, index, state, locked, submit, model, account, onIns
   const review = (action: string) =>
     item.requestId && action === 'revise'
       ? submit('amend', { itemId: item.id, note })
-      : submit('review', { itemId: item.id, action, note, minutes: minutes === '' ? null : Number(minutes) })
+      : submit('review', {
+          itemId: item.id,
+          action,
+          note,
+          minutes: minutes === '' ? estimate : Number(minutes)
+        })
   return (
-    <details className="task" open={!['Cancelled', 'Superseded', 'Accepted'].includes(item.state)}>
+    <details
+      className="task"
+      onPointerMove={record}
+      onKeyDown={record}
+      onPointerDown={record}
+      onWheel={record}
+      open={!['Cancelled', 'Superseded', 'Accepted'].includes(item.state)}
+    >
       <summary>
         <span className="number">{String(index + 1).padStart(2, '0')}</span>
         {item.title}
@@ -42,7 +58,7 @@ export function Task({ item, index, state, locked, submit, model, account, onIns
         </span>
       </summary>
       <p className="path">
-        {repo} · plan {item.planVersion ?? item.revision} · {item.state} {item.model}{' '}
+        {repo} · Plan version {item.planVersion ?? item.revision} · {item.state} {item.model}{' '}
         {item.baseRevision?.slice(0, 10)}
       </p>
       {onInspect && (
@@ -116,13 +132,7 @@ export function Task({ item, index, state, locked, submit, model, account, onIns
           Pull request #{item.pullNumber}
         </a>
       )}
-      {item.result && <p>{item.result}</p>}
-      {item.evidence && (
-        <details>
-          <summary>Verification evidence</summary>
-          <pre>{item.evidence}</pre>
-        </details>
-      )}
+      <ReviewEvidence item={item} />
       {item.head &&
         item.pullNumber &&
         ['Review', 'Accepted'].includes(item.state) &&
@@ -143,12 +153,6 @@ export function Task({ item, index, state, locked, submit, model, account, onIns
           m.screenshot?.itemId === item.id && (
             <ScreenshotView key={m.screenshot.id} projectId={state.project.id} image={m.screenshot} />
           )
-      )}
-      {item.review && (
-        <>
-          <strong>Independent review</strong>
-          <Markdown text={item.review} />
-        </>
       )}
       {stale && <p>This task uses an older decision revision.</p>}
       {draft && ready && !stale && (
@@ -215,26 +219,38 @@ export function Task({ item, index, state, locked, submit, model, account, onIns
           </button>
           <button
             disabled={locked || !model}
-            onClick={() => submit('inspect', { itemId: item.id, review: true, model })}
+            onClick={() => submit('inspect', { itemId: item.id, review: true, model: reviewModel || model })}
           >
             Independent review
           </button>
         </div>
       )}
-      {['Accepted', 'Cancelled', 'Superseded'].includes(item.state) && (
-        <div className="actions wrap">
-          <label>
-            Active human minutes ·{' '}
-            {item.attentionMinutes == null ? 'unrecorded' : item.attentionMinutes + ' saved'}
-            <input
-              type="number"
-              min="0"
-              max="100000"
-              value={minutes}
-              onChange={(e) => setMinutes(e.target.value)}
-              placeholder="Include planning and rework"
-            />
-          </label>
+      <details>
+        <summary>
+          Time spent ·{' '}
+          {item.attentionMinutes != null
+            ? item.attentionMinutes + ' min recorded'
+            : estimate
+              ? estimate + ' min estimated'
+              : 'optional'}
+        </summary>
+        <p className="small">
+          Used in Analytics to measure developer effort per accepted change. Estimates count interactions here
+          with gaps under 30 seconds. Adjust to include planning, review and rework. Exclude time waiting for
+          agents.
+        </p>
+        <label>
+          Active human minutes
+          <input
+            type="number"
+            min="0"
+            max="100000"
+            value={minutes}
+            onChange={(e) => setMinutes(e.target.value)}
+            placeholder={String(item.attentionMinutes ?? estimate ?? 'Optional')}
+          />
+        </label>
+        {['Accepted', 'Cancelled', 'Superseded'].includes(item.state) ? (
           <button
             disabled={locked || minutes === ''}
             onClick={async () => {
@@ -243,20 +259,12 @@ export function Task({ item, index, state, locked, submit, model, account, onIns
           >
             Save minutes
           </button>
-        </div>
-      )}
+        ) : (
+          <small>Recorded when accepting or cancelling this task.</small>
+        )}
+      </details>
       {['Draft', 'Review', 'Blocked'].includes(item.state) && (
         <>
-          <label>
-            Active human minutes
-            <input
-              type="number"
-              min="0"
-              value={minutes}
-              onChange={(e) => setMinutes(e.target.value)}
-              placeholder="Including review and rework"
-            />
-          </label>
           {item.state === 'Review' && (
             <button
               className="primary"

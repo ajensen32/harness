@@ -1,0 +1,67 @@
+.browser-panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.browser-panel pre,
+.browser-log {
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.browser-panel [aria-current='step'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+.browser-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.browser-tools input,
+.browser-tools select,
+.browser-tools small {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.browser-panel .browser-canvas {
+  display: block;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  max-width: 100%;
+  margin: auto;
+  height: auto;
+  cursor: crosshair;
+}
+.browser-canvas img {
+  display: block;
+  max-height: 60vh;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+}
+.browser-log {
+  font-size: 13px;
+  list-style: none;
+  padding: 0;
+}
+.board > nav {
+  overflow-x: auto;
+}
+
+@media (max-width: 520px) {
+  .shell .board > nav {
+    gap: 10px;
+  }
+  .shell .board > nav button[aria-pressed] span {
+    display: none;
+  }
+  .shell .board > nav button {
+    font-size: 12px;
+  }
+}

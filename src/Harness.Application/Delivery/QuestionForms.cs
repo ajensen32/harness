@@ -5,6 +5,7 @@ namespace Harness.Application.Delivery;
 
 public static class QuestionForms
 {
+    internal const string Malformed = "Copilot returned an invalid question form. Retry with a simpler request.";
     public const string Instructions = """
         When you need developer input, reply ONLY with QUESTION: followed by a JSON array of one to five fields.
         Example: QUESTION: [{"text":"Which layout?","kind":"single","options":["Compact","Comfortable"],"allowOther":true}]
@@ -43,6 +44,8 @@ public static class QuestionForms
             var parts = raw.Split("RECOMMENDATION:", 2, StringSplitOptions.TrimEntries);
             return [board.Ask(parts[0], parts.Length == 2 ? parts[1] : null, requestId: requestId)];
         }
+        var questions = board.Questions.Count;
+        var history = board.History.Count;
         try
         {
             var fields = JsonSerializer.Deserialize<Field[]>(raw.StartsWith('{') ? "[" + raw + "]" : raw, JsonSerializerOptions.Web);
@@ -59,7 +62,11 @@ public static class QuestionForms
                     return id;
                 }).ToArray();
         }
-        catch (JsonException) { }
-        throw new DeliveryConflict("Copilot returned an invalid question form. Retry with a simpler request.");
+        catch (Exception e) when (e is JsonException or DeliveryConflict)
+        {
+            board.Questions.RemoveRange(questions, board.Questions.Count - questions);
+            board.History.RemoveRange(history, board.History.Count - history);
+        }
+        throw new DeliveryConflict(Malformed);
     }
 }

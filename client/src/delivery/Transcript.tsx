@@ -100,6 +100,13 @@ export function Transcript({
                 Review work plan <ArrowRight />
               </button>
             )}
+            {m.steps
+              ?.filter((s) => s.kind === 'warning')
+              .map((s, i) => (
+                <p key={i} className="connection-warning">
+                  {s.text}
+                </p>
+              ))}
             {!!m.steps?.length && (
               <details>
                 <summary>
@@ -128,6 +135,13 @@ export function Transcript({
                     : last?.text || 'Sending…'}
               </span>
             </div>
+            {turn.steps
+              .filter((s) => s.kind === 'warning')
+              .map((s, i) => (
+                <p key={i} className="connection-warning">
+                  {s.text}
+                </p>
+              ))}
             {turn.answer && !structured && <Markdown text={turn.answer} />}
           </article>
         )}

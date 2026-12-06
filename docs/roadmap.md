@@ -4,6 +4,9 @@ The [workflow plan](workflow-plan.md) records the design agreed before implement
 
 ## Available to evaluate
 
+- Settings groups Connections, Tools, Skills and Models. Check a trusted server on demand. OAuth status depends on the provider. The desktop host isolates invalid definitions and surfaces missing inputs or environment files.
+- Work plan separates standalone work from request plans, shows review evidence and supports optional effort corrections. The desktop Browser view runs manual interactions and reviewed Copilot scenarios against local test sites.
+
 - A [responsive workspace](ui-proposal.md) with a collapsible sidebar, project resume link, filtered Inbox and Activity views, and a Workflow panel that can be opened separately on smaller displays.
 
 - One project conversation with automatic answers, research, clarification, plans, mid-turn steering and scoped revision requests. View the selected context and export a request as YAML or Markdown.

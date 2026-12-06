@@ -109,7 +109,15 @@ function Workspace() {
                 id={id}
                 retain={retain}
                 visible={id === project}
-                initial={tab === 'Inbox' ? 'Inbox' : tab === 'Work%20plan' ? 'Work plan' : 'Discussion'}
+                initial={
+                  tab === 'Inbox'
+                    ? 'Inbox'
+                    : tab === 'Browser'
+                      ? 'Browser'
+                      : tab === 'Work%20plan'
+                        ? 'Work plan'
+                        : 'Discussion'
+                }
               />
             </div>
           ))}
