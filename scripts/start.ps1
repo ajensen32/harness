@@ -1,17 +1,37 @@
 # Run the web host as the signed-in desktop user. Postgres stays in Docker.
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
+# A normal desktop terminal may not inherit the Codex app's bundled CLI path.
+$onWindows = $env:OS -eq 'Windows_NT'
+$npm = if ($onWindows) { 'npm.cmd' } else { 'npm' }
+if ($onWindows -and !(Get-Command codex.exe -ErrorAction SilentlyContinue)) {
+    try {
+        $package = Get-AppxPackage -Name OpenAI.Codex -ErrorAction Stop | Select-Object -First 1
+        if ($package) {
+            $resources = Join-Path $package.InstallLocation 'app/resources'
+            if (Test-Path -LiteralPath (Join-Path $resources 'codex.exe')) {
+                $env:Path += [IO.Path]::PathSeparator + $resources
+            }
+        }
+    } catch { Write-Verbose 'The optional Codex desktop CLI was not found.' }
+}
 if (!(Test-Path .env)) { "HARNESS_DB_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content .env -Encoding ascii }
 $settings = Get-Content .env | Where-Object { $_ -match '^HARNESS_[A-Z_]+=' } | ConvertFrom-StringData
-$password = $env:HARNESS_DB_PASSWORD ?? $settings.HARNESS_DB_PASSWORD
-$port = $env:HARNESS_DB_PORT ?? $settings.HARNESS_DB_PORT ?? '55438'
-$web = $env:HARNESS_PORT ?? $settings.HARNESS_PORT ?? '5187'
+function Read-Setting($name, $fallback) {
+    $value = [Environment]::GetEnvironmentVariable($name)
+    if ($value) { return $value }
+    if ($settings[$name]) { return $settings[$name] }
+    return $fallback
+}
+$password = Read-Setting 'HARNESS_DB_PASSWORD' ''
+$port = Read-Setting 'HARNESS_DB_PORT' '55438'
+$web = Read-Setting 'HARNESS_PORT' '5187'
 if (!$password) { throw 'The local database needs HARNESS_DB_PASSWORD in .env.' }
 docker compose up -d --wait postgres
 if ($LASTEXITCODE) { throw 'Start Docker Desktop and retry.' }
-npm --prefix client ci
+& $npm --prefix client ci
 if ($LASTEXITCODE) { throw 'Client dependencies failed.' }
-npm --prefix client run build
+& $npm --prefix client run build
 if ($LASTEXITCODE) { throw 'Client build failed.' }
 dotnet restore --locked-mode
 if ($LASTEXITCODE) { throw 'Locked restore failed.' }

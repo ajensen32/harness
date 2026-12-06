@@ -1,22 +1,23 @@
-# Product scope and delivery status
+# Delivery status
 
-Harness should reduce developer attention per accepted change. Keep one local conversation per active project, a durable record of decisions, and independently reviewable cloud implementations. A transcript is never the only copy of approved requirements.
+Use [the walkthrough](workflow.md) for the current interaction model. Keep one local host and database per user.
 
-## Implemented for architecture review
+## Ready for local evaluation
 
-- Local project registry, project goals, search and detail, duplicate protection and a PostgreSQL migration.
-- React light and dark layouts, a local Copilot transport check, Docker Compose and automated checks.
-- Instructions, skills, architecture tests and generated documentation. The application does not dispatch tasks yet.
+- Searchable local, GitHub and manual project registration. Discovery scans selected roots or an explicit path. No automatic clones.
+- A durable project conversation, explicit decision history, dependency checks, revised plans and one approval per task. No local fleet of implementation agents.
+- Scoped local worktrees, manual changes or signed-in agent execution, evidence, optional AI review and explicit human acceptance.
+- GitHub repository discovery and pull request inspection with the desktop account. PR evidence includes at most 100 files and 100 check runs, with patches capped at 24,000 characters. Always check the full PR on GitHub.
+- One-time Copilot tool prompts, a basic improvement inbox and counts of accepted, superseded and blocked work.
+- Docker and native launch paths, automated architecture and behavior checks, and repository development skills.
 
-## Proposed after approval
+## Requires provider validation
 
-1. Verify a single low-risk task on a dedicated test repository. Record provider identity, environment, base revision, remote ID, status, test evidence, diff and draft PR capability. Recover after restart without duplicating a task. Check personal Codex Cloud and work Copilot Cloud separately.
-2. Add a project conversation, structured questions, versioned business and technical decisions, and links to source evidence. Invalidate affected plans when a decision changes.
-3. Propose a dependency graph of independently reviewable work items. Store the outcome, exclusions, acceptance examples, repository, base commit, expected paths and verification for each. Reject cycles. Bind approval to a specific revision.
-4. Dispatch approved work with bounded concurrency, per-repository conflict checks and durable recovery. Persist intent before remote submission. Reconcile ambiguous results before retrying. Pause on uncertain identity or permissions. Start conservatively with one running task.
-5. Track cloud results and draft PRs by immutable IDs. Verify CI and changed scope, request independent review when appropriate and keep merge approval with the owner. A sleeping local machine resumes reconciliation when it wakes.
-6. Measure interventions, rework, elapsed time and accepted changes. Produce an improvement inbox with evidence, proposed changes and rollback. Evaluate changes against saved cases before enabling them.
+The personal Codex planning and local worktree flow has been exercised with a synthetic repository on Windows. GitHub reads have been tested separately. A Copilot transport challenge verifies SDK startup only. Cloud submission, cloud tool requests and automatic PR creation require an entitled test account, a suitable remote repository and organization policy. Codex Cloud additionally requires an environment ID. Exercise each path on an approved test repository before relying on it for work.
 
-## Pending policy decisions
+## Remaining limitations
 
-Confirm approval granularity, automatic correction limits, what knowledge belongs in each target repository, and the employer's allowed cloud providers. Until decided, default to explicit approval for external changes, no automatic merges and no cross-account fallback.
+- Local skills and MCP server names are an inventory. Tool availability varies with provider, host configuration and policy. Desktop-only plugins are not replicated to the cloud.
+- The scheduler saves remote IDs. Copilot sessions currently wait for a result in the host process. Inspect an interrupted session manually before creating a revision.
+- The first inbox rule creates one suggestion per project. Automated model evaluation, proposed fixes backed by replay data and richer trend metrics are future work.
+- No automatic merging, worktree cleanup, external deployment, background work while the host sleeps or employer access policy enforcement. Account selection remains the operator's responsibility.
