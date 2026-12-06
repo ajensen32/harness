@@ -24,3 +24,9 @@ React area → Minimal API → Mediator validation → application handler → d
 The database contains conversations, account labels, knowledge, decisions and evidence in plain text. Never put credentials into project content. Use trusted checkouts and authorized accounts. A running remote task may outlive the host. Monitoring, permissions, scheduled polling and new dispatch require the local process. Tool decisions expire in two minutes and are never replayed. Stop the host before changing databases or applying manual migrations.
 
 A clone restores the code and repository skills. Local logins, user extensions and board history remain on their original machine. Separate users need separate local data. Revisit hosting, SSO, database tenancy and migration ownership before shared hosting.
+
+## Questions and screenshots
+
+[QuestionForms](../src/Harness.Application/Delivery/QuestionForms.cs) parses a bounded Copilot response. The planner can return an empty task list and a question in its summary. A form creates no executable work. The domain validates choices against the stored question ID and saves answers through RecordDecision. Optional fields live in existing board JSON. A legacy question defaults to text.
+
+The desktop [screenshot store](../src/Harness.Infrastructure.Workspace/ScreenshotStore.cs) serializes captures. It accepts a confirmed loopback URL or reads an approved HTML file from a recorded PR revision. A short-lived [Playwright process](../client/scripts/capture.mjs) uses a clean browser context. Static HTML uses an offline origin and a restrictive content policy. Capture metadata is part of the versioned history. Only a matching project history entry can retrieve the PNG. Screenshot availability is independent of CI and acceptance.

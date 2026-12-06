@@ -1,3 +1,5 @@
+using Harness.Application.Delivery.GetScreenshot;
+using Harness.Application.Delivery.CaptureScreenshot;
 using Harness.Application.Delivery.RecordAttention;
 using Harness.Application.Delivery.SignIn;
 using Harness.Application.Delivery.GetOverview;
@@ -32,6 +34,14 @@ internal static class DeliveryEndpoints
         group.MapPost("/permissions", (AnswerPermissionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/signin", (SignInCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapGet("/runtime", (Guid? projectId, IMediator m, CancellationToken ct) => m.Send(new InspectRuntimeQuery(projectId), ct));
+        group.MapPost("/screenshots", (CaptureScreenshotCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+        group.MapGet("/screenshots/{projectId:guid}/{imageId:guid}", async (Guid projectId, Guid imageId, IMediator mediator,
+            HttpResponse response, CancellationToken ct) =>
+        {
+            response.Headers.CacheControl = "private, no-store";
+            response.Headers.XContentTypeOptions = "nosniff";
+            return Results.File(await mediator.Send(new GetScreenshotQuery(projectId, imageId), ct), "image/png");
+        });
         group.MapPost("/chat", ChatStream.Send);
         group.MapPost("/steer", (SteerChatCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/context", (ConfigureProjectCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));

@@ -1,5 +1,6 @@
 using Harness.Application.Delivery;
 using Harness.Application.Delivery.RunNext;
+using Harness.Application.Delivery.CaptureScreenshot;
 using Harness.Application.Workspace;
 using Harness.Domain.Projects;
 using Harness.Domain.Delivery;
@@ -50,6 +51,22 @@ public class ExecutionTests
         Assert.Throws<DeliveryConflict>(() => f.State.Board.Review(f.Item.Id, "accept", null));
     }
 
+    [Theory]
+    [InlineData("other.html", "head")]
+    [InlineData("index.html", "stale")]
+    public async Task ScreenshotRejectsUnapprovedFilesAndStaleRevisionsBeforeOpeningBrowser(string file, string head)
+    {
+        var f = new Fixture("index.html");
+        var execution = new ExecutionService(f, f, f, null!);
+        await execution.ExecuteAsync(f.State, f.Item, default);
+        await execution.PollAsync(f.State, f.Item, default);
+        Assert.Equal("Review", f.Item.State);
+        var handler = new CaptureScreenshotCommandHandler(f, null!);
+        var command = new CaptureScreenshotCommand(f.State.Project.Id, f.State.Version, true,
+            ItemId: f.Item.Id, File: file, Head: head);
+        await Assert.ThrowsAsync<DeliveryConflict>(() => handler.Handle(command, default).AsTask());
+    }
+
     private sealed class Fixture : IDeliveryStore, ICloudTasks, ILocalWorkspace
     {
         public WorkspaceState State { get; private set; } = new(Project.Register("org/app", "Goal"), 1, new());
@@ -58,9 +75,9 @@ public class ExecutionTests
         public string Problem { get; init; } = "";
         private string? saved;
 
-        public Fixture()
+        public Fixture(string path = "file")
         {
-            State.Board.Propose([new("Task", "Scope", "Tests", [], Files: ["file"])]);
+            State.Board.Propose([new("Task", "Scope", "Tests", [], Files: [path])]);
             State.Board.Approve(Item.Id, "claude-haiku-4.5", "user", 1, "sha", "main");
         }
         public Task<WorkspaceState> LoadAsync(Guid id, CancellationToken ct) => Task.FromResult(State);
@@ -92,7 +109,7 @@ public class ExecutionTests
         {
             Assert.Equal("org/app", repository);
             return Task.FromResult(new ReviewEvidence("CI", "+change", null, "head",
-                [Problem == "scope" ? "other" : "file"], Problem != "checks", false, Problem == "base" ? "next" : "sha"));
+                [Problem == "scope" ? "other" : Item.Files[0]], Problem != "checks", false, Problem == "base" ? "next" : "sha"));
         }
     }
 }

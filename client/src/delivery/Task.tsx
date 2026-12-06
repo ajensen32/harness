@@ -1,3 +1,4 @@
+import { CaptureButtons, ScreenshotView } from './Screenshots'
 import { Markdown } from './Markdown'
 import { useState } from 'react'
 import type { BoardData, Item, Submit } from './api'
@@ -77,6 +78,27 @@ export function Task({ item, index, state, locked, submit, model, account }: Pro
           <summary>Verification evidence</summary>
           <pre>{item.evidence}</pre>
         </details>
+      )}
+      {item.head &&
+        item.pullNumber &&
+        ['Review', 'Accepted'].includes(item.state) &&
+        item.files
+          ?.filter((path) => /\.html$/i.test(path))
+          .map((file) => (
+            <div key={file}>
+              <strong>Standalone HTML preview</strong>
+              <p className="small">
+                Render the selected file offline at the reviewed commit. External files and network access are
+                blocked.
+              </p>
+              <CaptureButtons {...{ file, submit, locked }} head={item.head} itemId={item.id} />
+            </div>
+          ))}
+      {state.board.history.map(
+        (m) =>
+          m.screenshot?.itemId === item.id && (
+            <ScreenshotView key={m.screenshot.id} projectId={state.project.id} image={m.screenshot} />
+          )
       )}
       {item.review && (
         <>

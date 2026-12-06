@@ -5,6 +5,11 @@ namespace Harness.Infrastructure.Workspace;
 
 public sealed class LocalWorkspace(string[] roots) : ILocalWorkspace
 {
+    public static string[] RepositoryRoots(string home) =>
+        new[] { home, Path.Combine(home, "source") }.Where(Directory.Exists)
+            .SelectMany(parent => Directory.EnumerateDirectories(parent, "*", Options))
+            .Where(path => Path.GetFileName(path).Equals("repos", StringComparison.OrdinalIgnoreCase)).ToArray();
+
     private static readonly string[] Skipped = [".git", ".vs", ".idea", "node_modules", "bin", "obj", "dist", "vendor"];
     private static readonly EnumerationOptions Options = new()
     {

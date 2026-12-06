@@ -18,7 +18,12 @@ internal static class CommandLine
         start.Environment["GCM_INTERACTIVE"] = "never";
         start.Environment["GIT_TERMINAL_PROMPT"] = "0";
         start.Environment["GH_PROMPT_DISABLED"] = "1";
-        start.Environment.Remove("ConnectionStrings__Harness");
+        foreach (var key in start.Environment.Keys.Where(k => k.StartsWith("ConnectionStrings__", StringComparison.OrdinalIgnoreCase)
+            || k is "HARNESS_DB_PASSWORD" or "HARNESS_TEST_DB").ToArray())
+            start.Environment.Remove(key);
+        if (binary == "node")
+            foreach (var key in new[] { "GITHUB_TOKEN", "GH_TOKEN", "COPILOT_GITHUB_TOKEN", "NODE_OPTIONS" })
+                start.Environment.Remove(key);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
         try

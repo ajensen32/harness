@@ -579,3 +579,104 @@
     max-height: calc(100dvh - 168px);
   }
 }
+
+.question-form fieldset {
+  padding: 14px 16px;
+  border-radius: 5px;
+}
+.question-form legend {
+  font-weight: 750;
+  max-width: 100%;
+  padding: 0 4px;
+}
+.question-form small {
+  color: var(--muted);
+}
+.question-form .answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.answers label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.answers input {
+  accent-color: var(--primary);
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+.answers label:has(input:checked) {
+  background: var(--wash);
+  border-color: var(--accent);
+}
+.question-form button {
+  margin: 12px 0 0;
+  padding: 7px 12px;
+}
+.question-form textarea {
+  min-height: 65px;
+}
+.answered {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 10px 0;
+}
+.answered svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.answered p {
+  margin: 3px 0;
+}
+
+.chat-heading strong {
+  margin-right: auto;
+}
+.captures {
+  border-left: 3px solid var(--accent);
+  padding: 8px 12px;
+  background: var(--bg);
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.captures > div,
+.screenshot figcaption {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.captures button {
+  padding: 7px 10px;
+}
+.screenshot {
+  margin: 10px 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.screenshot img {
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.screenshot figcaption {
+  font-size: 12px;
+  color: var(--muted);
+  justify-content: space-between;
+}
+.screenshot figcaption a {
+  font-size: 12px;
+}

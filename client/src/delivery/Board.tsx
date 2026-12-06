@@ -1,3 +1,5 @@
+import { PreviewCapture } from './Screenshots'
+import { QuestionForm } from './QuestionForm'
 import { Transcript } from './Transcript'
 import { Workflow } from './Workflow'
 import { streamChat, type LiveTurn } from './api'
@@ -41,7 +43,6 @@ export function Board({
   const runtime = useInventory(id)
   const [flowOpen, toggleFlow] = useState(false)
   const [editing, edit] = useState(false)
-  const [reply, answer] = useState<Record<string, string>>({})
   const ctrl = useRef<AbortController | null>(null)
   const models = runtime.data?.models || []
   const model =
@@ -113,7 +114,7 @@ export function Board({
     }
   }
 
-  async function send(mode: string, files: unknown[], effort: string) {
+  async function send(mode: string, files: unknown[], effort: string, prompt = text) {
     const decision = mode === 'Decision'
     if (
       decision &&
@@ -153,7 +154,7 @@ export function Board({
       return ok
     }
     additions.current = []
-    const message = text + files.map((f) => '\nAttached · ' + (f as { name: string }).name).join('')
+    const message = prompt + files.map((f) => '\nAttached · ' + (f as { name: string }).name).join('')
     setTurn({
       messages: [{ role: 'You', text: message, at: new Date().toISOString() }],
       steps: [],
@@ -161,9 +162,17 @@ export function Board({
       mode
     })
     write('')
-    const ok = await submit('chat', { text, model, account, mode, plan: mode === 'Plan', files, effort })
+    const ok = await submit('chat', {
+      text: prompt,
+      model,
+      account,
+      mode,
+      plan: mode === 'Plan',
+      files,
+      effort
+    })
     const notes = additions.current
-    if (!ok) write((current) => [text, ...notes, current].filter(Boolean).join('\n'))
+    if (!ok) write((current) => [prompt, ...notes, current].filter(Boolean).join('\n'))
     setTurn(undefined)
     return ok
   }
@@ -176,7 +185,34 @@ export function Board({
     )
   const { project, board } = state
   const accepted = board.items.filter((t) => t.state === 'Accepted')
+  const invalidates = board.items.some((t) => ['Draft', 'Queued'].includes(t.state))
+  const renderQuestion = (questionId: string) => {
+    const question = board.questions?.find((q) => q.id === questionId)
+    return question && <QuestionForm key={questionId} {...{ question, submit, locked, invalidates }} />
+  }
   const questions = (board.questions || []).filter((q) => !q.answer)
+  const lastReply = board.history.findLast((m) =>
+    ['You', 'Copilot', 'Planner', 'Improvement'].includes(m.role)
+  )
+  const resume = !questions.length && !!lastReply?.questionIds?.length && !turn && (
+    <button
+      className="plan-link"
+      disabled={locked || !!text || !model || !account}
+      onClick={() => {
+        show('Discussion')
+        const mode = lastReply.resumeMode || 'Ask'
+        void send(
+          mode,
+          [],
+          '',
+          mode === 'Plan' ? 'Draft the plan using my saved answers.' : 'Continue using my saved answers.'
+        )
+      }}
+    >
+      {lastReply.resumeMode === 'Plan' ? 'Plan with answers' : 'Continue with answers'}{' '}
+      <ChevronRight size={15} />
+    </button>
+  )
   const inbox = board.inbox.filter((i) => !i.dismissed)
   const tabs = [
     {
@@ -268,6 +304,7 @@ export function Board({
           <div hidden={tab !== 'Discussion'} className="discussion">
             <div className="chat-heading">
               <strong>GitHub Copilot</strong>
+              <PreviewCapture {...{ submit, locked }} />
               <button className="subtle" disabled={!!busy} onClick={runtime.reload}>
                 <RefreshCw />
                 {runtime.data?.login || 'Check sign-in'}
@@ -278,10 +315,14 @@ export function Board({
             )}
             <Transcript
               history={board.history}
+              projectId={id}
+              {...{ submit, locked }}
+              renderQuestion={renderQuestion}
               visible={visible && tab === 'Discussion'}
               turn={turn}
               plan={() => show('Work plan')}
             />
+            {resume}
             <Composer
               canSteer={!!turn?.id && !steering}
               steering={steering}
@@ -327,30 +368,8 @@ export function Board({
                     Handled automatically · {q.text} — {q.answer}
                   </p>
                 ))}
-              {questions.map((q) => (
-                <article key={q.id}>
-                  <strong>{q.text}</strong>
-                  {q.recommendation && <p>Copilot recommends {q.recommendation}</p>}
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault()
-                      if (await submit('decisions', { questionId: q.id, text: reply[q.id] }))
-                        answer({ ...reply, [q.id]: '' })
-                    }}
-                  >
-                    <label>
-                      Answer
-                      <textarea
-                        required
-                        maxLength={2000}
-                        onChange={(e) => answer({ ...reply, [q.id]: e.target.value })}
-                        value={reply[q.id] || ''}
-                      />
-                    </label>
-                    <button disabled={locked}>Save answer as decision</button>
-                  </form>
-                </article>
-              ))}
+              {questions.map((q) => renderQuestion(q.id))}
+              {resume}
               <div className="metrics">
                 <div>
                   <strong>{accepted.length}</strong>Accepted

@@ -40,3 +40,12 @@ In the browser suite, speech recognition and model responses use synthetic fixtu
 Use [ChatStreamTests](../tests/Harness.Web.Tests/Delivery/ChatStreamTests.cs) for the HTTP contract and [browser checks](../client/tests/workspace-live.spec.ts) for immediate input clearing, navigation during a turn, safe Markdown, folder selection and multi-repository registration. Browser fixtures simulate provider traffic and the picker. They do not establish desktop access.
 
 For an authorized live test, choose a temporary project directory containing a text file with an invented name. Ask Investigate to read it and give a short answer. During the turn send a unique additional instruction. Verify the returned content, the tool completion, both messages in order, the saved steps after reload and the absence of a cloud submission. Separately exercise user cancellation, project isolation, a stale turn ID and an inaccessible path.
+
+## Decision and screenshot checks
+
+- Run [question tests](../tests/Harness.Domain.Tests/Delivery/QuestionTests.cs) and [parser and capture validation](../tests/Harness.Application.Tests/Delivery/QuestionFormTests.cs). Reject unknown choices, stale answers, invalid numbers, invalid dates, remote URLs and unconfirmed captures.
+- Run [HTTP tests](../tests/Harness.Web.Tests/Delivery/DecisionAndScreenshotTests.cs) with an isolated PostgreSQL database. Synthetic agent and image ports isolate the decision, confirmation and project ownership rules. [Playwright](../client/tests/workspace-questions.spec.ts) exercises selection, Other, Inbox and one-click continuation.
+- On the Windows desktop, select Local folder. Check the address and search controls, selection, cancellation and request disconnect. Check both root names with [the discovery test](../tests/Harness.Infrastructure.Workspace.Tests/RepositoryRootsTests.cs).
+- For an authorized live trial use a synthetic page. Ask the small model for a screenshot of its loopback address, confirm a viewport and open the PNG after reload. For a standalone sandbox PR, verify desktop (1440 × 960) and mobile (390 × 844) images at the reviewed SHA. Compare the actual behavior with acceptance criteria, including keyboard input, invalid data and reset. After a correction require fresh CI and review. Do not count automated trials as measured human minutes.
+
+See the [proposed comparison trials](autonomy-proposal.md) before testing additional permissions.

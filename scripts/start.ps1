@@ -35,6 +35,7 @@ if ($LASTEXITCODE) { throw 'Host build failed.' }
 docker compose stop web
 if ($LASTEXITCODE) { throw 'Could not stop the container web host.' }
 $env:ConnectionStrings__Harness = "Host=127.0.0.1;Port=$port;Database=harness;Username=postgres;Password=$password"
+$env:Harness__ClientRoot = (Resolve-Path client).Path
 $env:ASPNETCORE_WEBROOT = (Resolve-Path client/dist).Path
 Write-Host "Opening Harness at http://127.0.0.1:$web"
 dotnet run --no-build --no-launch-profile --project src/Harness.Web --urls "http://127.0.0.1:$web"

@@ -20,6 +20,20 @@ Expand View steps under a saved reply for timing and tool outcomes. Plans stay i
 
 For an existing project, use Project settings and Browse GitHub repositories to add or remove links. Check the role and optional folder for each before saving. A link is a cloud target and a project reference. No checkout is downloaded automatically.
 
+## Answering questions
+
+When Copilot needs input, choose an answer in Discussion or the project Inbox. A form can have up to five questions. It can offer one choice, checkboxes, Yes or No, a number, a date or text. Other appears when custom answers are allowed. Save each answer as a decision. Decisions supersede unstarted draft and queued work. A recommendation never approves implementation or an external action.
+
+After the last answer, use Continue with answers or Plan with answers to start the next turn with the selected model. Saving an answer alone makes no model call. A new turn uses the saved context. Reattach any files needed again. Existing text questions remain available in the Inbox.
+
+## Capturing previews
+
+In Discussion, ask Copilot to take a screenshot and include the exact local address, such as `http://localhost:5173/`. Choose Capture desktop or Capture mobile to confirm. The camera button also takes a local URL directly. Use a trusted running app with a port above 1023 and no credentials, query or fragment. The new browser session has no existing logins. Cross-origin assets, redirects, WebSockets and requests other than GET are blocked.
+
+In Work plan, a reviewed or accepted task can capture an approved, standalone HTML file at its recorded commit. The desktop host fetches the file using the project account and renders it offline. Pages requiring other files or a build need a running local preview. Confirm the short commit ID before using an image as evidence. Screenshots cannot satisfy CI.
+
+Click the image in Discussion or Work plan for a full-size view, or use Download PNG. Images stay on this computer. To send a screenshot to a vision-capable model, explicitly attach it to a new message.
+
 ## Autonomy
 
 Supervised requires human decisions. Shadow asks for a proposed answer and shows the recommendation for comparison. Delegated enables two opt-in controls in Project settings. One can reuse an exact previous human answer when it is still the latest decision. The other requests one independent paid review when a PR is first discovered. Neither authorizes automatic dispatch. The pause control stops new queue claims. The global Inbox links to project questions, drafts, blockers and reviews.

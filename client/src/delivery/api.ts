@@ -39,12 +39,22 @@ export type Context = {
   reuseAnswers?: boolean
   skills?: string[]
 }
+export type Question = {
+  id: string
+  text: string
+  answer?: string
+  recommendation?: string
+  automatic?: boolean
+  kind?: string
+  options?: string[]
+  allowOther?: boolean
+}
 export type BoardData = {
   project: Project
   version: number
   board: {
     context?: Context
-    questions: { id: string; text: string; answer?: string; recommendation?: string; automatic?: boolean }[]
+    questions: Question[]
     revision: number
     items: Item[]
     decisions: string[]
@@ -109,7 +119,20 @@ export function useInventory(projectId: string) {
 }
 
 export type Step = { kind: string; text: string; at: string; callId?: string }
-export type Message = { role: string; text: string; at: string; steps?: Step[]; model?: string }
+export type Screenshot = { id: string; mobile: boolean; source: string; itemId?: string; head?: string }
+export const imageUrl = (projectId: string, id: string) =>
+  '/api/delivery/screenshots/' + encodeURIComponent(projectId) + '/' + encodeURIComponent(id)
+export type Message = {
+  screenshot?: Screenshot
+  captureUrl?: string
+  questionIds?: string[]
+  resumeMode?: string
+  role: string
+  text: string
+  at: string
+  steps?: Step[]
+  model?: string
+}
 export type LiveTurn = { id?: string; messages: Message[]; steps: Step[]; answer: string; mode: string }
 
 export async function streamChat(

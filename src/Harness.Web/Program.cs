@@ -20,6 +20,9 @@ builder.Services.AddSingleton<ICloudTasks, CloudTasks>();
 builder.Services.AddSingleton<ToolApprovals>();
 builder.Services.AddSingleton<ActiveTurns>();
 builder.Services.AddSingleton<IFolderPicker, FolderPicker>();
+var clientRoot = builder.Configuration["Harness:ClientRoot"] ??
+    Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", "client"));
+builder.Services.AddSingleton<IScreenshotStore>(new ScreenshotStore(clientRoot));
 builder.Services.AddOptions<DeliveryWorkerOptions>()
     .BindConfiguration(DeliveryWorkerOptions.Section)
     .Validate(x => x.TickSeconds is >= 1 and <= 60 && x.PollSeconds is >= 15 and <= 3600,
@@ -31,8 +34,7 @@ builder.Services.AddSingleton<IAgentSessions, AgentSessions>();
 builder.Services.AddExceptionHandler<WorkspaceErrors>();
 var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 var roots = builder.Configuration["Harness:Roots"]?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-    ?? [Path.Combine(home, "source", "repos"), Path.Combine(home, "Projects"), Path.Combine(home, "GitHub"),
-        Path.Combine(home, "Documents", "GitHub")];
+    ?? LocalWorkspace.RepositoryRoots(home);
 builder.Services.AddSingleton<ILocalWorkspace>(new LocalWorkspace(roots));
 builder.Services.AddSingleton<IRuntimeProbe, CopilotRuntimeProbe>();
 builder.Services.AddExceptionHandler<ValidationErrors>();

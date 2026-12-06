@@ -19,19 +19,31 @@ public sealed class DeliveryBoard
         Record("Settings", $"Project updated · {context.Name} · {context.Autonomy}");
     }
 
-    public void Ask(string text, string? recommendation)
+    public Guid Ask(string text, string? recommendation, string kind = "text", string[]? options = null, bool allowOther = false)
     {
-        var prior = Questions.LastOrDefault(q => q.Text == text && q.Answer != null && !q.Automatic && q.AnswerRevision == Revision);
+        if (string.IsNullOrWhiteSpace(text) || text.Length > 1500 || recommendation?.Length > 1000 ||
+            kind is not ("single" or "multiple" or "confirm" or "date" or "number" or "text"))
+            throw new DeliveryConflict("Invalid question. Ask Copilot to rephrase.");
+        options = kind switch { "confirm" => ["Yes", "No"], "single" or "multiple" => options, _ => null };
+        allowOther &= kind is "single" or "multiple";
+        if (kind is "single" or "multiple" && (options is not { Length: >= 2 and <= 8 } ||
+            options.Any(x => string.IsNullOrWhiteSpace(x) || x.Length > 180 || x.Trim().Equals("Other", StringComparison.OrdinalIgnoreCase)) ||
+            options.Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != options.Length))
+            throw new DeliveryConflict("Expected two to eight distinct choices.");
+        var id = Guid.NewGuid();
+        var prior = Questions.LastOrDefault(q => q.Text == text && q.Kind == kind && (q.Options ?? []).SequenceEqual(options ?? []) && q.AllowOther == allowOther && q.Answer != null && !q.Automatic && q.AnswerRevision == Revision);
         var reuse = Context is { Autonomy: "Delegated", ReuseAnswers: true, Paused: false } &&
             prior != null && Decisions.LastOrDefault() == text + "\n" + prior.Answer;
-        Questions.Add(new(Guid.NewGuid(), text, DateTimeOffset.UtcNow, reuse ? prior!.Answer : null, recommendation, reuse));
+        Questions.Add(new(id, text, DateTimeOffset.UtcNow, reuse ? prior!.Answer : null, recommendation, reuse, null, kind, options, allowOther));
         if (reuse) Record("Handled automatically", text + "\n" + prior!.Answer);
+        return id;
     }
 
-    public void Answer(Guid id, string answer)
+    public void Answer(Guid id, string answer, string[]? selections = null, string? other = null)
     {
         var index = Questions.FindIndex(q => q.Id == id && q.Answer == null);
         if (index < 0) throw new DeliveryConflict("Question already answered or unavailable.");
+        answer = Questions[index].Resolve(answer, selections, other);
         Decide(Questions[index].Text + "\n" + answer);
         Questions[index] = Questions[index] with { Answer = answer, AnswerRevision = Revision };
     }

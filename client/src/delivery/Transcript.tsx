@@ -1,3 +1,5 @@
+import { CaptureButtons, ScreenshotView } from './Screenshots'
+import type { Submit } from './api'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, LoaderCircle } from 'lucide-react'
 import { Markdown } from './Markdown'
@@ -6,12 +8,20 @@ import type { LiveTurn, Message } from './api'
 
 export function Transcript({
   history,
+  renderQuestion,
+  projectId,
+  submit,
+  locked,
   turn,
   plan,
   visible
 }: {
   visible: boolean
   history: Message[]
+  projectId: string
+  submit: Submit
+  locked: boolean
+  renderQuestion: (id: string) => React.ReactNode
   turn?: LiveTurn
   plan: () => void
 }) {
@@ -19,6 +29,10 @@ export function Transcript({
   const follow = useRef(true)
   const [away, setAway] = useState(false)
   const messages = history.filter((m) => m.role !== 'Settings').concat(turn?.messages || [])
+  const partial = turn?.answer.trimStart().toUpperCase() || ''
+  const structured = ['QUESTION:', 'SCREENSHOT:'].some(
+    (tag) => tag.startsWith(partial) || partial.startsWith(tag)
+  )
   const last = turn?.steps.at(-1)
   const started = turn?.messages[0]?.at
   useLayoutEffect(() => {
@@ -28,7 +42,12 @@ export function Transcript({
     }
   }, [started])
   useLayoutEffect(() => {
-    if (visible && list.current && follow.current) list.current.scrollTop = list.current.scrollHeight
+    const log = list.current
+    if (!visible || !log || !follow.current) return
+    const firstField = log.querySelector('article:last-of-type .question-form')
+    if (firstField && !turn) {
+      log.scrollTop += firstField.getBoundingClientRect().top - log.getBoundingClientRect().top - 8
+    } else log.scrollTop = log.scrollHeight
   }, [turn, history, visible])
   return (
     <div className="transcript">
@@ -59,7 +78,15 @@ export function Transcript({
               <strong>{m.role}</strong>
               <time>{clock(m.at)}</time>
             </div>
-            {m.role === 'You' ? <p>{m.text}</p> : <Markdown text={m.text} />}
+            {m.screenshot ? (
+              <ScreenshotView image={m.screenshot} projectId={projectId} />
+            ) : m.role === 'You' ? (
+              <p>{m.text}</p>
+            ) : (
+              <Markdown text={m.text} />
+            )}
+            {m.captureUrl && <CaptureButtons url={m.captureUrl} {...{ submit, locked }} />}
+            {m.questionIds?.map(renderQuestion)}
             {m.role === 'Planner' && (
               <button className="plan-link" onClick={plan}>
                 Review work plan <ArrowRight />
@@ -87,11 +114,13 @@ export function Transcript({
                 {last?.kind === 'tool'
                   ? 'Running ' + last.text
                   : turn.answer
-                    ? 'Responding…'
+                    ? structured
+                      ? 'Preparing a response…'
+                      : 'Responding…'
                     : last?.text || 'Sending…'}
               </span>
             </div>
-            {turn.answer && <Markdown text={turn.answer} />}
+            {turn.answer && !structured && <Markdown text={turn.answer} />}
           </article>
         )}
       </div>
