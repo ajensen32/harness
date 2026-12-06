@@ -2,13 +2,14 @@
 
 ## What runs today
 
-Harness is a single-user application. A React and Vite client calls a .NET 10 Minimal API on the same origin. PostgreSQL 17 persists normalized GitHub repository names and goals. Registration records local intent. The optional GitHub selector uses GitHub CLI or Git Credential Manager for github.com. Manual registrations remain unverified. Local discovery reads Git metadata and supports explicit folders. No credentials are stored in the registry. The Runtime dialog can verify a local Copilot SDK process.
+Harness is a single-user, loopback-only application. React and Vite call a .NET 10 Minimal API on the same origin. PostgreSQL 17 stores projects and a versioned JSONB board for each project. The board owns discussion, decisions, task dependencies, approvals, execution checkpoints, review evidence and improvement suggestions. EF Core checks the board version on write. An outdated tab receives a conflict and must refresh.
 
 ```text
 React area → Web endpoint → Mediator → validator → application handler
                                                    ├─ Domain
                                                    └─ application interface
                                                       ├─ Persistence → EF Core → PostgreSQL
+                                                      ├─ Workspace → Git and GitHub REST
                                                       └─ Ai → Microsoft Copilot SDK v2
 ```
 
@@ -39,20 +40,28 @@ client/src/projects/Register.tsx
   → Harness.Infrastructure.Persistence/Projects/ProjectStore.cs
 ```
 
-The source-generated Mediator runs validation before the scoped handler. Invalid transport input returns 400. The domain normalizes the repository and guards its invariants. The database unique index arbitrates simultaneous registrations. Only a violation of that index becomes a 409. The UI displays a conflict without losing the draft. Queries use the same pipeline and untracked database reads.
+The MIT-licensed Mediator source generator requires no license key. The generated Mediator runs validation before the scoped handler. Invalid transport input returns 400. The domain normalizes the repository and guards its invariants. The database unique index arbitrates simultaneous registrations. Only a violation of that index becomes a 409. The UI displays a conflict without losing the draft. Queries use the same pipeline and untracked database reads.
 
 ## Hosting decision
 
-Use Compose for one web container and one persistent PostgreSQL volume. Both ports bind to loopback. Host filtering and browser request checks reduce cross-origin exposure. Local processes can still call the API. Do not expose it to a network. No account login, cloud write access or credential mounts exist.
+Run the web host as the desktop user for local sign-ins, Git and filesystem access. The web UI and API can also run in a container without those host privileges. PostgreSQL runs in Compose in either mode. Use one host per database. Startup applies migrations. There is no application login. Loopback binding, host filtering and browser request checks reduce exposure, but other local processes can still reach the API.
 
-Defer Aspire while Compose and Vite cover startup and development. Revisit an optional AppHost for service discovery and tracing when independent workers or supporting services exist. Keep Compose as a supported runtime. Startup migration assumes one local process. Revisit migration ownership before multiple writers.
+Compose and Vite cover startup and hot reload. An Aspire AppHost would add another startup path for a single process and database. Reconsider it if workers become independent services.
 
-## AI boundary
+## Delivery and recovery
 
-Use Microsoft Copilot SDK v2 for common agent sessions where its capabilities fit. The current app performs a real unauthenticated SDK transport check with a nonce, a timeout and one active process. This check is independent of model access.
+A board distinguishes business decisions from recent conversation. Each planning call includes the goal, saved decisions, up to ten recent messages capped at 1,800 characters each, and the last twenty task titles and states. A generated plan must contain one to twelve valid items with backward-only dependencies. The domain rejects cycles, stale approvals and unmet prerequisites. Each implementation receives its own scope and acceptance criteria.
 
-The earlier standalone experiment used a one-prompt localhost bridge to the host Codex CLI. It dropped extra SDK context and tools. It is unsuitable for general agent orchestration. Docker also has no implicit access to host credentials. Before adding chat, test tools, history, cancellation and secure credential routing separately. Never mount a user's entire home directory.
+The hosted worker checks active boards every four seconds when idle. It awaits each implementation in turn. A Codex Cloud job can continue remotely while another job starts. The worker checks pending remote jobs about once per minute when available. It persists Running before creating a worktree or submitting a job and checkpoints returned IDs. A restart blocks interrupted Running items for human reconciliation. It does not replay an ambiguous submission. There is no exactly-once guarantee across a network failure.
 
-GitHub cloud sessions require a GitHub user with the right entitlement and organization policy. Codex Cloud needs a separate adapter for personal cloud execution. The installed CLI can submit and inspect tasks without adding another .NET SDK. Both should consume one approved work specification and return explicit capabilities. Never silently send a work repository to a personal provider.
+Local worktrees use the approved commit and a new branch per task. Git checks for a changed base. Review can read a tracked diff or GitHub PR evidence. A matching Copilot PR URL triggers a GitHub read. Acceptance is a human record. No merge or integration happens in Harness. The Inbox applies a simple rule to blocked and superseded work.
 
-See [Microsoft cloud sessions](https://github.com/microsoft/copilot-sdk/blob/main/docs/features/cloud-sessions.md), [GitHub agent tasks](https://docs.github.com/en/rest/agent-tasks/agent-tasks) and [Codex CLI](https://learn.chatgpt.com/docs/cli/reference).
+## AI and identity
+
+Microsoft.Copilot.SDK 2.0.8 is the only .NET AI SDK. Copilot sessions use the logged-in identity. Local file requests are scoped to the selected directory and write turns. Eligible shell, MCP and cloud file requests surface for a one-time decision. Requests expire in two minutes, stay in memory and cannot be replayed. Managed approvals and sandbox bypass requests are denied. The tool prompt covers only actions routed through the SDK permission callback.
+
+Personal Codex uses a private loopback Responses endpoint bound to a random port for a single approved prompt. A random per-turn secret protects the endpoint. The SDK runs in empty mode with no SDK tools, and the signed-in Codex CLI performs the turn using its own tools, user configuration and sandbox. This adapter forwards the application prompt only. It does not translate general SDK sessions or provide a GitHub entitlement. Codex Cloud uses a separate experimental CLI command with an explicit environment ID. Providers never fail over automatically.
+
+Local extension inventory reads skill and plugin directory names and MCP server names. Each native provider controls tool availability. Configuration or credentials are never copied between providers or to a cloud worker. Keep employer data and personal providers separate.
+
+See [Microsoft cloud sessions](https://github.com/microsoft/copilot-sdk/blob/main/docs/features/cloud-sessions.md), [GitHub agent tasks](https://docs.github.com/en/rest/agent-tasks/agent-tasks) and [Codex CLI](https://developers.openai.com/codex/cli/).

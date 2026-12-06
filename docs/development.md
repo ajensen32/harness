@@ -1,6 +1,17 @@
 # Local development
 
-Use .NET 10, Docker Compose and a random alphanumeric password in an ignored local .env file. Run from the repository root in PowerShell.
+## Desktop mode
+
+Run `powershell.exe -NoProfile -File scripts/start.ps1` from the repository root on Windows with Git, .NET 10 SDK, Node 24 and Docker Desktop installed. PowerShell 7 also works with `pwsh -File scripts/start.ps1`. The script creates a random local PostgreSQL password in the ignored .env file when needed. It starts PostgreSQL, installs locked dependencies, builds React and the host, stops the Compose web service and runs [the workspace](http://127.0.0.1:5187) under your account. Stop it with Ctrl+C in its terminal. Keep the database password stable for the lifetime of its volume.
+
+- GitHub discovery and PR reads use GitHub CLI or Git Credential Manager for github.com. Verify the selected account when using multiple identities. Copilot uses its own logged-in session and requires access to the requested feature.
+- Personal Codex needs a CLI signed in via ChatGPT. The launcher checks the installed Windows Codex desktop package when codex.exe is missing from PATH. No provider credentials belong in .env. Provider sign-ins can consume existing plan allowances.
+- Set `Harness__Roots` in the launching shell for a custom search path list, separated by semicolons on Windows. Scan is bounded to four levels, 3,000 directories and 300 checkouts. Set `Harness__Worktrees` for a different writable worktree parent outside the source checkout.
+- The database contains project paths, discussion, decisions and code review evidence in plain text. Only run this on a trusted local machine. Provider calls transmit selected context. Do not put credentials in prompts or expose the host to the network.
+
+## Developer commands
+
+Use PowerShell 7 for the verification scripts. Start with Docker Desktop running and no other web host on this database.
 
 ```powershell
 if (!(Test-Path .env)) { "HARNESS_DB_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content .env -Encoding ascii }
@@ -18,9 +29,9 @@ Tests need a local PostgreSQL role with database creation permissions. Each suit
 
 Register a repository with POST /api/projects using JSON containing repository (owner/name) and goal. GET /api/projects?search=owner reads the local registry. Registration does not contact GitHub.
 
-## Run the complete workspace
+## Fully containerized mode
 
-Create the ignored .env file as above. Stop any host process already using port 5187 and run `docker compose up -d --build --wait`. Open http://127.0.0.1:5187. Use `docker compose down` to stop it while retaining the PostgreSQL volume. Keep the password stable for that volume. Changes to HARNESS_DB_PORT or HARNESS_PORT also require updating your local connection or browser URL.
+Docker can run the complete UI, API and database for isolated testing. Host account sessions, local paths, Git and tools are unavailable by default. Avoid using this mode on a database with active desktop tasks. Never mount an entire user profile into the image. Create the ignored .env file as above. Stop any host process already using port 5187 and run `docker compose up -d --build --wait`. Open http://127.0.0.1:5187. Use `docker compose down` to stop it while retaining the PostgreSQL volume. Keep the password stable for that volume. Changes to HARNESS_DB_PORT or HARNESS_PORT also require updating your local connection or browser URL.
 
 For hot reload, run the API and database separately as above. Use Node 24 and run `npm --prefix client ci` and `npm --prefix client run dev` in another terminal. The development proxy targets the loopback API. The packaged app serves the built React files directly.
 
