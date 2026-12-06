@@ -465,6 +465,7 @@ export function Board({
                   </div>
                 ))}
             <Composer
+              skills={runtime.data?.skillCards}
               loadingModels={!runtime.data && !runtime.error}
               projectId={id}
               account={account}

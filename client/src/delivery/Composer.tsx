@@ -3,7 +3,7 @@ import { Wrench } from 'lucide-react'
 import { ToolPicker } from './ToolPicker'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Mic, Paperclip, Square, X } from 'lucide-react'
-import type { Model } from './api'
+import type { Model, Inventory } from './api'
 
 type Speech = {
   start(): void
@@ -16,6 +16,7 @@ type Speech = {
 }
 type Attachment = { name: string; mime: string; data: string }
 type Props = {
+  skills?: Inventory['skillCards']
   projectId: string
   account: string
   text: string
@@ -55,6 +56,7 @@ async function read(file: File): Promise<Attachment> {
 }
 
 export function Composer({
+  skills,
   projectId,
   account,
   text,
@@ -243,7 +245,13 @@ export function Composer({
           </button>
           {tools && (
             <Dialog title="Configure tools" close={() => showTools(false)}>
-              <ToolPicker projectId={projectId} account={account} disabled={!!busy} />
+              <ToolPicker
+                key={projectId + account}
+                skills={skills}
+                projectId={projectId}
+                account={account}
+                disabled={!!busy}
+              />
             </Dialog>
           )}
           <select
@@ -266,7 +274,7 @@ export function Composer({
               </option>
             ))}
           </select>
-          {!!selected?.efforts.length && (
+          {!!selected?.efforts?.length && (
             <select
               disabled={!!busy}
               aria-label="Reasoning effort"

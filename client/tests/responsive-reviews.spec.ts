@@ -28,7 +28,7 @@ async function fits(page: Page, selector: string) {
   }
 }
 
-test('tool names, checkboxes and headings fit settings and the composer dialog', async ({
+test('Settings shows imports and checks without writing preferences, chat owns switches', async ({
   page,
   request
 }) => {
@@ -43,7 +43,16 @@ test('tool names, checkboxes and headings fit settings and the composer dialog',
         native: true,
         login: 'fixture',
         copilot: true,
-        models: [],
+        models: [{ id: 'demo-model', name: 'Demo model', vision: true, efforts: [] }],
+        skillCards: [
+          {
+            name: 'Guide',
+            source: 'Local',
+            description: 'Read the guide',
+            content: '**Guide preview**',
+            enabled: true
+          }
+        ],
         servers: [],
         skills: [],
         tools: [],
@@ -60,23 +69,82 @@ test('tool names, checkboxes and headings fit settings and the composer dialog',
             name: 'server'.repeat(30),
             group: 'MCP servers',
             source: 'Local fixture',
-            status: 'Discovered',
+            status: 'Not checked',
+            transport: 'Remote',
             eligible: true
+          },
+          {
+            id: 'tool:grep',
+            name: 'grep',
+            eligible: true,
+            group: 'Copilot',
+            source: 'Copilot runtime',
+            description: 'Find matches'
+          },
+          {
+            id: 'tool:edit',
+            name: 'edit',
+            eligible: false,
+            group: 'Copilot',
+            source: 'Copilot runtime',
+            reason: 'Cloud only'
           }
         ]
       }
     })
   )
-  await page.route('**/api/delivery/tools/preferences*', (r) =>
-    r.fulfill({ json: { enabledTools: [], autoAllowEligibleReads: true } })
-  )
+  let writes = 0
+  let checks = 0
+  let prefs = { enabledTools: ['tool:grep', 'mcp:fixture'], autoAllowEligibleReads: true }
+  await page.route('**/api/delivery/tools/preferences*', (r) => {
+    if (r.request().method() === 'POST') {
+      writes++
+      prefs = r.request().postDataJSON()
+    }
+    return r.fulfill({ json: prefs })
+  })
+  await page.route('**/api/delivery/tools/test', (r) => {
+    checks++
+    return r.fulfill({ json: { status: 'Sign-in required', authentication: 'Sign-in required', tools: [] } })
+  })
   await page.goto('/#Settings')
-  await expect(page.locator('.tool-picker__item')).toHaveCount(1)
-  await fits(page, '.tool-picker')
+  const inventory = page.locator('.inventory')
+  const category = (name: string) => inventory.getByRole('button', { name, exact: true })
+  const readOnly = async () => {
+    await expect(inventory.locator('details,select,input[type=checkbox],input[type=radio]')).toHaveCount(0)
+    await fits(page, '.inventory')
+  }
+  await expect(inventory.getByText('Not checked')).toBeVisible()
+  await readOnly()
+  expect(checks).toBe(0)
+  await inventory.getByRole('button', { name: /^Test server/ }).click()
+  await expect(inventory.locator('.inventory-status')).toHaveText('Sign-in required')
+  await expect(category('Sign in again')).toBeVisible()
+  await category('Tools').click()
+  await expect(inventory.getByText('Available in chat')).toBeVisible()
+  await expect(inventory.getByText('Workflow managed')).toBeVisible()
+  await readOnly()
+  await inventory.getByRole('searchbox').fill('nothing-matches')
+  await expect(inventory.getByText('No matches found.')).toBeVisible()
+  await category('Skills').click()
+  await readOnly()
+  await category('View Guide').click()
+  await expect(page.getByRole('dialog').locator('strong')).toHaveText('Guide preview')
+  await page.keyboard.press('Escape')
+  await category('Models').click()
+  await expect(inventory.getByText('Demo model')).toBeVisible()
+  await readOnly()
+  expect(writes).toBe(0)
   await page.getByRole('button', { name: 'Use dark theme' }).click()
   await page.goto('/#' + project.id)
   await page.getByRole('button', { name: 'Configure tools' }).click()
-  await expect(page.getByRole('dialog').locator('.tool-picker__item')).toHaveCount(1)
+  await expect(page.getByRole('dialog').locator('.tool-picker__item')).toHaveCount(2)
+  const grep = page.getByRole('checkbox', { name: /grep/ })
+  await expect(grep).toBeChecked()
+  await grep.click()
+  await expect(grep).not.toBeChecked()
+  expect(writes).toBe(1)
+  expect(prefs.enabledTools).toEqual(['mcp:fixture'])
   await fits(page, 'dialog[open]')
   await page.getByRole('searchbox').fill('nothing-matches')
   await expect(page.getByText('No matching tools or servers.')).toBeVisible()
@@ -84,6 +152,11 @@ test('tool names, checkboxes and headings fit settings and the composer dialog',
   await expect(page.getByRole('searchbox')).toHaveValue('')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.goto('/#Settings')
+  await category('Tools').click()
+  await expect(inventory.getByText('Off in chat')).toBeVisible()
+  await readOnly()
+  expect(writes).toBe(1)
 })
 
 test('review streams before its verdict and displays cited source activity without a raw snapshot', async ({

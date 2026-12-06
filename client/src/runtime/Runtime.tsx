@@ -1,5 +1,4 @@
 import { InventoryView } from './InventoryView'
-import { ToolPicker } from '../delivery/ToolPicker'
 import type { Summary } from '../overview/Overview'
 import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
@@ -92,45 +91,41 @@ export function Runtime({ projectId, projects = [] }: { projectId: string; proje
                 Check runtime
               </button>
             </div>
-            <details>
-              <summary>Terminal sign-in</summary>
-              <pre>copilot login</pre>
-            </details>
-            <p className="small">
-              Only the selected project’s approved work specification goes to the cloud worker. Desktop
-              connectors and credentials stay local.
-            </p>
+            {data.native && !data.copilot && (
+              <p className="small">
+                You can also run <code>copilot login</code> in a terminal.
+              </p>
+            )}
           </>
         )}
       </section>
-      {!target && data && (
-        <section className="panel">
+      <section className="panel runtime-tools">
+        <div className="inventory-heading">
           <h2>Copilot inventory</h2>
-          <p>Add a project to configure access.</p>
-          <InventoryView data={data} />
-        </section>
-      )}
-      {target && (data || error) && (
-        <section className="panel runtime-tools">
-          <label>
-            Project
-            <select value={target.id} onChange={(e) => choose(e.target.value)}>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · {p.account || 'Unbound'}
-                </option>
-              ))}
-            </select>
-          </label>
-          <ToolPicker
-            inventory={data}
-            projectName={target.name}
-            key={target.id}
-            projectId={target.id}
-            account={target.account || data?.login || ''}
+          {target && projects.length > 1 && (
+            <label>
+              Project
+              <select value={target.id} onChange={(e) => choose(e.target.value)}>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {target && projects.length === 1 && <small>{target.name}</small>}
+        </div>
+        {data && (
+          <InventoryView
+            key={(target?.id || '') + data.login}
+            data={data}
+            projectId={target?.id || ''}
+            account={target?.account || data.login || ''}
           />
-        </section>
-      )}
+        )}
+        {!data && <p className="small">{error ? 'Refresh to retry discovery.' : 'Loading inventory…'}</p>}
+      </section>
     </>
   )
 }

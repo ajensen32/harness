@@ -1,154 +1,228 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Search } from 'lucide-react'
+import { Dialog } from '../Dialog'
 import { Markdown } from '../delivery/Markdown'
 import type { Inventory } from '../delivery/api'
-import type { ToolSelection } from '../delivery/ToolPicker'
+import { useToolCatalog } from '../delivery/useToolCatalog'
+import './inventory.css'
+
+type Skill = NonNullable<Inventory['skillCards']>[number]
+type Row = {
+  id: string
+  name: string
+  summary?: string
+  status: string
+  tone?: 'available' | 'attention'
+  extra?: string
+  action?: ReactNode
+}
+const short = (value?: string) => {
+  const text = value?.replace(/\s+/g, ' ').trim()
+  return text && text.length > 160 ? text.slice(0, 157) + '…' : text
+}
+const sections = ['Connections', 'Tools', 'Skills', 'Models'] as const
+type Section = (typeof sections)[number]
 
 export function InventoryView({
   data,
-  section,
-  selection,
-  save,
-  locked,
-  usage = {}
+  projectId,
+  account
 }: {
   data: Inventory
-  section?: string
-  selection?: ToolSelection
-  save?: (value: ToolSelection) => void
-  locked?: boolean
-  usage?: Record<string, string>
+  projectId: string
+  account: string
 }) {
-  const [filter, search] = useState('')
-  const skills: NonNullable<Inventory['skillCards']> = data.skillCards?.length
-    ? data.skillCards
-    : data.skills.map((name) => ({ name, description: '', enabled: true, source: 'Local' }))
-  const models = data.catalog?.length ? data.catalog : data.models
-  const matches = (value: string) => value.toLowerCase().includes(filter.trim().toLowerCase())
+  const [section, show] = useState<Section>('Connections')
+  const [query, filter] = useState('')
+  const [preview, open] = useState<Skill>()
+  const { catalog, selection, test, check, loading, error } = useToolCatalog(projectId, account)
+  const tools = catalog?.tools ?? []
+  const enabled = (id: string) => selection.enabledTools.includes(id)
+  const trusted =
+    !!data.copilot && !!data.login && data.login.toLowerCase() === account.toLowerCase() && !catalog?.notice
+  const connections: Row[] = tools
+    .filter((t) => t.id.startsWith('mcp:'))
+    .map((t) => {
+      const invalid = t.status === 'Configuration error'
+      const active = enabled(t.id)
+      const result = active && !invalid ? test[t.id] : undefined
+      const busy = result?.status.endsWith('…')
+      const status = result?.status || t.status
+      const canCheck = trusted && active && !invalid
+      return {
+        id: t.id,
+        name: t.name,
+        status,
+        tone:
+          status === 'Test passed'
+            ? 'available'
+            : invalid ||
+                ['Check failed', 'Sign-in required', 'Unavailable', 'Timed out', 'Sign-in blocked'].includes(
+                  status
+                )
+              ? 'attention'
+              : undefined,
+        summary: [t.source, t.transport, t.endpoint].filter(Boolean).join(' · '),
+        extra: result
+          ? [
+              result.authentication === status ? undefined : result.authentication,
+              result.detail,
+              result.tools?.length ? result.tools.length + ' tools' : '',
+              result.at
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : t.reason || (!active ? 'Off in chat' : undefined),
+        action: canCheck && (
+          <>
+            <button disabled={busy} onClick={() => void check(t.id)} aria-label={'Test ' + t.name}>
+              Test
+            </button>
+            {t.transport === 'Remote' && (
+              <button disabled={busy} onClick={() => void check(t.id, true)}>
+                Sign in again
+              </button>
+            )}
+          </>
+        )
+      }
+    })
+  const builtins: Row[] = tools
+    .filter((t) => !t.id.startsWith('mcp:'))
+    .map((t) => ({
+      id: t.id,
+      name: t.name,
+      summary: short(t.description) || t.source,
+      status: !t.eligible ? 'Workflow managed' : enabled(t.id) ? 'Available in chat' : 'Off in chat',
+      tone: t.eligible && enabled(t.id) ? 'available' : undefined,
+      extra: t.reason
+    }))
+  // The runtime inventory is also available before the user has added a project.
+  for (const raw of data.servers ?? []) {
+    const [name, ...details] = raw.split(' · ')
+    if (!connections.some((row) => row.name.toLowerCase() === name.toLowerCase()))
+      connections.push({
+        id: raw,
+        name,
+        summary: 'Copilot runtime',
+        status: details.join(' · ') || 'Discovered'
+      })
+  }
+  for (const name of data.tools ?? []) {
+    if (!builtins.some((row) => row.name === name))
+      builtins.push({ id: name, name, status: 'Imported', summary: 'Copilot runtime' })
+  }
+  const skills: Row[] = data.skillCards?.length
+    ? data.skillCards.map((skill) => {
+        const disabled = !skill.enabled || enabled('disable-skill:' + skill.name)
+        return {
+          id: skill.path || skill.name,
+          name: skill.name,
+          summary: short(skill.description) || skill.source,
+          status: !skill.enabled ? 'Disabled by Copilot' : disabled ? 'Off in chat' : 'Available',
+          tone: disabled ? undefined : 'available',
+          action: skill.content && (
+            <button onClick={() => open(skill)} aria-label={'View ' + skill.name}>
+              View
+            </button>
+          )
+        }
+      })
+    : (data.skills ?? []).map((name) => ({ id: name, name, status: 'Discovered' }))
+  const models: Row[] = [...(data.catalog?.length ? data.catalog : (data.models ?? []))]
+    .sort((a, b) => Number(!!a.restriction) - Number(!!b.restriction))
+    .map((m) => ({
+      id: m.id,
+      name: m.name,
+      status: m.restriction || 'Available',
+      tone: m.restriction ? undefined : 'available',
+      summary: [
+        m.vendor,
+        m.id,
+        m.vision ? 'Vision' : null,
+        m.efforts?.length ? 'Effort ' + m.efforts.join(', ') : null,
+        m.rate != null ? m.rate + '×' : null
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    }))
+  const rows = { Connections: connections, Tools: builtins, Skills: skills, Models: models }
+  const hints = {
+    Connections: 'Test a trusted server to check access. Use the wrench in Discussion to enable a server.',
+    Tools: 'Copilot provides these tools. Use the wrench in Discussion to change which tools chat can use.',
+    Skills: 'Skills provide instructions for specific tasks. Open a skill to read its instructions.',
+    Models:
+      'These models were reported by Copilot. Choose a model in Discussion. GitHub checks cloud access separately.'
+  }
+  const visible = rows[section].filter((r) =>
+    [r.name, r.summary, r.extra, r.status].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+  )
+  const checking = loading && (section === 'Connections' || section === 'Tools')
   return (
     <div className="inventory">
-      <input
-        type="search"
-        aria-label="Search inventory"
-        placeholder={'Search ' + (section?.toLowerCase() || 'inventory')}
-        value={filter}
-        onChange={(e) => search(e.target.value)}
-      />
-      {(!section || section === 'Skills') && (
-        <>
-          <h3>Skills · {skills.length}</h3>
-          {skills
-            .filter((s) => matches(s.name + ' ' + s.description + ' ' + s.source))
-            .map((s, i) => {
-              const key = 'disable-skill:' + s.name
-              const disabled = selection?.enabledTools.includes(key)
-              return (
-                <details key={i}>
-                  <summary>
-                    {s.name}{' '}
-                    <small>
-                      {s.source} · {disabled || !s.enabled ? 'Disabled' : 'Available'}
-                    </small>
-                  </summary>
-                  <p>{s.description}</p>
-                  {s.path && <code>{s.path}</code>}
-                  {selection && save && (
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        disabled={locked || !s.enabled}
-                        checked={s.enabled && !disabled}
-                        onChange={() =>
-                          save({
-                            ...selection,
-                            enabledTools: disabled
-                              ? selection.enabledTools.filter((k) => k !== key)
-                              : [...selection.enabledTools, key]
-                          })
-                        }
-                      />
-                      Allow in local research
-                    </label>
-                  )}
-                  <small>
-                    {usage['skill:' + s.name]
-                      ? 'Last invoked ' + new Date(usage['skill:' + s.name]).toLocaleString()
-                      : 'No invocation recorded in this project'}
-                  </small>
-                  {s.content ? <Markdown text={s.content} /> : <p>Copilot did not supply a local preview.</p>}
-                </details>
-              )
-            })}
-          {!skills.length && <p>No skills discovered.</p>}
-          <h3>Plugins · {data.plugins.length}</h3>
-          {data.plugins.map((name) => (
-            <p key={name}>{name}</p>
+      <div role="group" className="inventory-tabs" aria-label="Inventory categories">
+        {sections.map((key) => (
+          <button
+            key={key}
+            aria-pressed={section === key}
+            onClick={() => {
+              show(key)
+              filter('')
+            }}
+          >
+            {key}
+            <span aria-hidden="true">{rows[key].length}</span>
+          </button>
+        ))}
+      </div>
+      <div className="inventory-filter">
+        <p>{hints[section]}</p>
+        <label>
+          <Search size={15} />
+          <input
+            type="search"
+            aria-label={'Search ' + section.toLowerCase()}
+            placeholder={'Search ' + section.toLowerCase()}
+            value={query}
+            onChange={(e) => filter(e.target.value)}
+          />
+        </label>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {catalog?.notice && <p role="status">{catalog.notice}</p>}
+      {checking ? (
+        <p role="status">Checking project inventory…</p>
+      ) : visible.length ? (
+        <ul aria-label={section}>
+          {visible.map((row) => (
+            <li key={row.id}>
+              <div className="inventory-info">
+                <strong>{row.name}</strong>
+                {row.summary && <span>{row.summary}</span>}
+                {row.extra && <span>{row.extra}</span>}
+              </div>
+              <span className="inventory-status" role="status" data-tone={row.tone}>
+                {row.status}
+              </span>
+              {row.action && <div className="inventory-controls">{row.action}</div>}
+            </li>
           ))}
-        </>
+        </ul>
+      ) : (
+        <p role="status">
+          {query.trim() ? 'No matches found.' : 'No ' + section.toLowerCase() + ' reported.'}
+        </p>
       )}
-      {(!section || section === 'Models') && (
-        <>
-          <h3>
-            Available in Harness · {data.models.length} of {models.length} entries
-          </h3>
+      {section === 'Skills' && !!data.plugins?.length && !query && (
+        <p className="small">Plugins · {data.plugins.join(', ')}</p>
+      )}
+      {preview && (
+        <Dialog title={preview.name} close={() => open(undefined)}>
           <p className="small">
-            Copilot reports local availability. Cloud access is checked when work is submitted.
+            {preview.source} · {preview.path}
           </p>
-          {selection && save && (
-            <div className="model-prefs">
-              {(['preferredModel', 'reviewModel'] as const).map((key) => (
-                <label key={key}>
-                  {key === 'preferredModel' ? 'Conversation and planning' : 'Independent review'}
-                  <select
-                    disabled={locked}
-                    value={selection[key] || ''}
-                    onChange={(e) => save({ ...selection, [key]: e.target.value })}
-                  >
-                    <option value="">
-                      {key === 'preferredModel' ? 'Lowest cost supported default' : 'Use conversation model'}
-                    </option>
-                    {data.models.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-            </div>
-          )}
-          {[...models]
-            .sort((a, b) => Number(!!a.restriction) - Number(!!b.restriction))
-            .filter((m) => matches(m.name + ' ' + m.id))
-            .map((m) => (
-              <details key={m.id}>
-                <summary>
-                  {m.name}{' '}
-                  <small>
-                    {m.restriction ||
-                      [m.vendor, m.vision ? 'Vision' : null, m.rate != null ? m.rate + '×' : null]
-                        .filter(Boolean)
-                        .join(' · ') ||
-                      'Available'}
-                  </small>
-                </summary>
-                <code>{m.id}</code>
-                <p>
-                  {m.efforts?.length
-                    ? 'Reasoning effort · ' + m.efforts.join(', ')
-                    : 'No configurable reasoning effort reported.'}
-                </p>
-              </details>
-            ))}
-        </>
-      )}
-      {!section && (
-        <>
-          {[...data.tools, ...data.servers].filter(matches).map((name) => (
-            <div className="inventory-line" key={name}>
-              {name}
-            </div>
-          ))}
-        </>
+          <Markdown text={preview.content || ''} />
+        </Dialog>
       )}
     </div>
   )

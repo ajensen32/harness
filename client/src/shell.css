@@ -103,9 +103,6 @@ fieldset button {
 .shell .runtime-tools {
   margin-top: 18px;
 }
-.runtime-tools > label {
-  margin: 0 0 20px;
-}
 .runtime-tools select {
   max-width: 100%;
   min-width: 0;
@@ -166,16 +163,6 @@ fieldset button {
   margin-left: 10px;
   font-size: 13px;
   color: var(--muted);
-}
-.runtime-account > details {
-  border-top: 1px solid var(--line);
-}
-.runtime-account > details summary {
-  color: var(--secondary);
-  padding: 14px 0;
-}
-.runtime-account > details summary:hover {
-  color: var(--accent);
 }
 .runtime-account > .small:last-child {
   border-top: 1px solid var(--line);
