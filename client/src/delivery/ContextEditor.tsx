@@ -1,3 +1,4 @@
+import { RepositoryPicker } from '../projects/RepositoryPicker'
 import { useState } from 'react'
 import { Dialog } from '../Dialog'
 import type { Context, Submit } from './api'
@@ -17,12 +18,18 @@ export function ContextEditor({
 }) {
   const [value, set] = useState(initial)
   const links = value.repositories
+  const [browsing, browse] = useState(false)
   return (
     <Dialog title="Project settings" close={close}>
       <form
         onSubmit={async (e) => {
           e.preventDefault()
-          if (await submit('context', { context: value })) close()
+          if (
+            await submit('context', {
+              context: { ...value, skills: value.skills?.map((s) => s.trim()).filter(Boolean) }
+            })
+          )
+            close()
         }}
       >
         <label>
@@ -48,6 +55,29 @@ export function ContextEditor({
           />
         </label>
         <h3>Linked repositories</h3>
+        <button type="button" onClick={() => browse(!browsing)}>
+          {browsing ? 'Close selector' : 'Browse GitHub repositories'}
+        </button>
+        {browsing && (
+          <RepositoryPicker
+            account={value.account}
+            values={links.map((l) => l.repository).filter(Boolean)}
+            change={(names, login) =>
+              set({
+                ...value,
+                account: value.account || login || '',
+                repositories: names.map(
+                  (name) =>
+                    links.find((l) => l.repository === name) || {
+                      repository: name,
+                      role: 'Service',
+                      folder: ''
+                    }
+                )
+              })
+            }
+          />
+        )}
         {links.map((l, i) => (
           <fieldset key={i}>
             {(['repository', 'role', 'folder'] as const).map((k) => (

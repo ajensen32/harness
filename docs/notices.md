@@ -1,6 +1,8 @@
 # Component and brand notes
 
-The project retains an unused prototype wordmark owned by Tenaska. The desktop workspace uses neutral Harness branding.
+The workspace uses the existing Tenaska wordmark owned by Tenaska. The [public site](https://www.tenaska.com/) informed its palette and typography. This prototype does not establish endorsement or permission to distribute Tenaska branding externally.
+
+The client bundles Nunito Sans and Barlow Semi Condensed from Fontsource under the SIL Open Font License. The client uses react-markdown and remark-gfm under the MIT license. Package versions and transitive dependencies are pinned in the [lockfile](../client/package-lock.json).
 
 ## Mediator
 

@@ -1,3 +1,4 @@
+using Harness.Domain.Delivery;
 using Harness.Application.Workspace;
 using System.Security.Cryptography;
 using System.Text;
@@ -22,6 +23,15 @@ public sealed class RegisterProjectCommandHandler(IProjectStore store, ILocalWor
         var idea = source == null && string.IsNullOrWhiteSpace(slug);
         if (idea) slug = $"idea/{Guid.NewGuid():N}";
         var project = Project.Register(slug, command.Goal, source?.Path, idea || source != null && source.Repository == null, command.Name);
-        return await store.TryAddAsync(project, cancellationToken) ? ProjectSummary.From(project) : null;
+        var links = (command.Repositories ?? []).Select(s => s.Trim().ToLowerInvariant())
+            .Where(s => s != project.Repository).Select(s => new RepositoryLink(s, "Service", "")).ToArray();
+        DeliveryBoard? board = null;
+        if (links.Length > 0 || !string.IsNullOrWhiteSpace(command.Account))
+        {
+            board = new();
+            var title = project.Name.Length > 0 ? project.Name : source?.Name ?? project.Repository;
+            board.Configure(new(title[..Math.Min(title.Length, 100)], command.Account?.Trim() ?? "", "", links));
+        }
+        return await store.TryAddAsync(project, cancellationToken, board) ? ProjectSummary.From(project) : null;
     }
 }

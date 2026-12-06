@@ -8,7 +8,7 @@ React area → Minimal API → Mediator validation → application handler → d
                        Persistence (EF)    Workspace (Git and GitHub)    Ai (Copilot SDK)
 ```
 
-[ADR 1](adr/0001-layout.md) defines assembly directions and operation files. [ADR 2](adr/0002-storage.md) explains project identity and concurrency. [ADR 3](adr/0003-copilot.md) records the execution and authorization boundary. [ADR 4](adr/0004-ui.md) covers UI and host settings.
+[ADR 1](adr/0001-layout.md) defines assembly directions and operation files. [ADR 2](adr/0002-storage.md) explains project identity and concurrency. [ADR 3](adr/0003-copilot.md) records the execution and authorization boundary. [ADR 4](adr/0004-ui.md) covers UI and host settings. [ADR 5](adr/0005-live-chat.md) covers the live transcript, scoped tool events, mid-turn instructions and linked repositories.
 
 ## Trace a plan
 

@@ -34,3 +34,9 @@ finally { Remove-Item Env:HARNESS_LIVE }
 For a live cloud test use [the walkthrough](workflow.md). Approve one small change on a disposable repository. Record the immutable task ID. Restart after the ID is persisted and verify the same task resumes with no second creation. Compare its PR artifact database ID, repository, number, head and base. Verify actual changed files, tests, and pending or missing check runs. A local test result cannot supply a GitHub check. No automated test may create a paid task by default.
 
 In the browser suite, speech recognition and model responses use synthetic fixtures. Separately check real microphone permission, browser speech processing policy, model vision support and cloud entitlement when those features are available. Review desktop and mobile screenshots under client/test-results. Run [the verification record](templates/verification.md) against the scope of the change.
+
+## Live conversation regression
+
+Use [ChatStreamTests](../tests/Harness.Web.Tests/Delivery/ChatStreamTests.cs) for the HTTP contract and [browser checks](../client/tests/workspace-live.spec.ts) for immediate input clearing, navigation during a turn, safe Markdown, folder selection and multi-repository registration. Browser fixtures simulate provider traffic and the picker. They do not establish desktop access.
+
+For an authorized live test, choose a temporary project directory containing a text file with an invented name. Ask Investigate to read it and give a short answer. During the turn send a unique additional instruction. Verify the returned content, the tool completion, both messages in order, the saved steps after reload and the absence of a cloud submission. Separately exercise user cancellation, project isolation, a stale turn ID and an inaccessible path.

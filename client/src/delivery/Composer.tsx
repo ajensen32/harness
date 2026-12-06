@@ -22,6 +22,8 @@ type Props = {
   level: (level: string) => void
   busy: string
   stop: () => void
+  canSteer: boolean
+  steering: boolean
   send: (mode: string, files: Attachment[], effort: string) => Promise<boolean>
 }
 
@@ -46,7 +48,20 @@ async function read(file: File): Promise<Attachment> {
   })
 }
 
-export function Composer({ text, write, models, model, choose, autonomy, level, busy, stop, send }: Props) {
+export function Composer({
+  text,
+  write,
+  models,
+  model,
+  choose,
+  autonomy,
+  level,
+  busy,
+  stop,
+  send,
+  canSteer,
+  steering
+}: Props) {
   const [mode, setMode] = useState('Ask')
   const [effort, setEffort] = useState('')
   const [files, attach] = useState<Attachment[]>([])
@@ -112,13 +127,19 @@ export function Composer({ text, write, models, model, choose, autonomy, level, 
       fail('The microphone could not start.')
     }
   }
-  const disabled = !!busy || recording || reading || !text.trim() || !selected || mismatch
+  const chatting = busy === 'chat'
+  const disabled =
+    (chatting ? !canSteer : !!busy || !selected || mismatch) || recording || reading || !text.trim()
   async function submit() {
     if (disabled) return
-    if (await send(mode, files, effort)) {
-      attach([])
-      fail('')
+    fail('')
+    if (chatting) {
+      await send(mode, [], effort)
+      return
     }
+    const sent = files
+    attach([])
+    if (!(await send(mode, sent, effort))) attach(sent)
   }
   return (
     <>
@@ -150,8 +171,12 @@ export function Composer({ text, write, models, model, choose, autonomy, level, 
           aria-label="Project message"
           maxLength={12000}
           value={text}
-          disabled={!!busy}
-          placeholder="Describe a change, paste a ticket, or drop a file…"
+          disabled={!!busy && !chatting}
+          placeholder={
+            chatting
+              ? 'Add context to the current turn…'
+              : 'Describe a change, paste a ticket, or drop a file…'
+          }
           onPaste={(e) => {
             if (e.clipboardData.files.length) {
               e.preventDefault()
@@ -189,7 +214,7 @@ export function Composer({ text, write, models, model, choose, autonomy, level, 
           </button>
           <button
             className="icon"
-            disabled={!!busy}
+            disabled={!!busy && !chatting}
             aria-pressed={recording}
             aria-label={recording ? 'Stop dictation' : 'Dictate'}
             title="Use browser speech recognition. Audio may be processed by the browser provider."
@@ -197,12 +222,18 @@ export function Composer({ text, write, models, model, choose, autonomy, level, 
           >
             {recording ? <Square /> : <Mic />}
           </button>
-          <select aria-label="Chat mode" value={mode} onChange={(e) => setMode(e.target.value)}>
+          <select
+            disabled={!!busy}
+            aria-label="Chat mode"
+            value={mode}
+            onChange={(e) => setMode(e.target.value)}
+          >
             {['Ask', 'Investigate', 'Plan', 'Improve'].map((v) => (
               <option key={v}>{v}</option>
             ))}
           </select>
           <select
+            disabled={!!busy}
             aria-label="Model"
             value={model}
             onChange={(e) => {
@@ -220,7 +251,12 @@ export function Composer({ text, write, models, model, choose, autonomy, level, 
             ))}
           </select>
           {!!selected?.efforts.length && (
-            <select aria-label="Reasoning effort" value={effort} onChange={(e) => setEffort(e.target.value)}>
+            <select
+              disabled={!!busy}
+              aria-label="Reasoning effort"
+              value={effort}
+              onChange={(e) => setEffort(e.target.value)}
+            >
               <option value="">Default effort</option>
               {selected.efforts.map((e) => (
                 <option key={e}>{e}</option>
@@ -238,10 +274,15 @@ export function Composer({ text, write, models, model, choose, autonomy, level, 
             <option>Delegated</option>
           </select>
           {busy === 'chat' ? (
-            <button className="primary send" onClick={stop}>
-              <Square />
-              Stop
-            </button>
+            <>
+              <button className="stop" aria-label="Stop turn" onClick={stop}>
+                <Square />
+                Stop
+              </button>
+              <button className="primary steer" disabled={disabled} onClick={submit}>
+                {steering ? 'Sending…' : 'Add context'}
+              </button>
+            </>
           ) : (
             <button
               className="primary send"
@@ -258,9 +299,11 @@ export function Composer({ text, write, models, model, choose, autonomy, level, 
       {(error || mismatch) && <p role="alert">{error || 'Choose a vision model or remove the image.'}</p>}
       <div className="row footnote">
         <span>
-          {files.length
-            ? 'Attachments go to Copilot for this turn only.'
-            : 'Enter to send · Shift + Enter for a new line'}
+          {chatting
+            ? 'Send a note to this Copilot turn. Cloud approvals stay unchanged.'
+            : files.length
+              ? 'Attachments go to Copilot for this turn only.'
+              : 'Enter to send · Shift + Enter for a new line'}
         </span>
         <button
           className="subtle"

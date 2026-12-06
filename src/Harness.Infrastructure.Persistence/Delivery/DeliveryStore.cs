@@ -37,14 +37,16 @@ public sealed class DeliveryStore(HarnessDbContext db) : IDeliveryStore
             Read(row?.Document));
     }
 
+    internal static BoardRow Snapshot(Guid projectId, long version, DeliveryBoard board) => new()
+    {
+        ProjectId = projectId, Version = version,
+        Document = JsonSerializer.Serialize(board, Options),
+        Active = board.Items.Any(x => x.State is "Queued" or "Running" or "Remote")
+    };
+
     public async Task<WorkspaceState> SaveAsync(WorkspaceState state, CancellationToken ct)
     {
-        var row = new BoardRow
-        {
-            ProjectId = state.Project.Id, Version = state.Version + 1,
-            Document = JsonSerializer.Serialize(state.Board, Options),
-            Active = state.Board.Items.Any(x => x.State is "Queued" or "Running" or "Remote")
-        };
+        var row = Snapshot(state.Project.Id, state.Version + 1, state.Board);
         if (state.Version == 0) db.Add(row);
         else
         {

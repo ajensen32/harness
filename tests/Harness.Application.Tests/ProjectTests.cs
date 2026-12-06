@@ -27,7 +27,7 @@ public class ProjectTests
     private sealed class Store : IProjectStore
     {
         public (string, CancellationToken) Received { get; private set; }
-        public Task<bool> TryAddAsync(Project project, CancellationToken token) => Task.FromResult(false);
+        public Task<bool> TryAddAsync(Project project, CancellationToken token, Harness.Domain.Delivery.DeliveryBoard? board = null) => Task.FromResult(false);
         public Task<IReadOnlyList<Project>> ListAsync(string search, CancellationToken token)
         {
             Received = (search, token);

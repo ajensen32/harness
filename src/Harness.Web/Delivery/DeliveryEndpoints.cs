@@ -6,7 +6,7 @@ using Harness.Application.Delivery.AnswerPermission;
 using Harness.Application.Delivery.ListPermissions;
 using Harness.Application.Delivery.InspectTask;
 using Harness.Application.Delivery.InspectRuntime;
-using Harness.Application.Delivery.DiscussProject;
+using Harness.Application.Delivery.SteerChat;
 using Harness.Application.Delivery.GetBoard;
 using Harness.Application.Delivery.RecordDecision;
 using Harness.Application.Delivery.CreatePlan;
@@ -32,7 +32,8 @@ internal static class DeliveryEndpoints
         group.MapPost("/permissions", (AnswerPermissionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/signin", (SignInCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapGet("/runtime", (Guid? projectId, IMediator m, CancellationToken ct) => m.Send(new InspectRuntimeQuery(projectId), ct));
-        group.MapPost("/chat", (DiscussProjectCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+        group.MapPost("/chat", ChatStream.Send);
+        group.MapPost("/steer", (SteerChatCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/context", (ConfigureProjectCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/decisions", (RecordDecisionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/plans", (CreatePlanCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));

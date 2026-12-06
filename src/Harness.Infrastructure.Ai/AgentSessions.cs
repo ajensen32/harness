@@ -86,6 +86,7 @@ public sealed class AgentSessions(ToolApprovals? approvals = null) : IAgentSessi
 
     public async Task<string> RunAsync(AgentRequest request, CancellationToken ct)
     {
+        request.Turn?.Report("phase", "Connecting to Copilot");
         if (!Policy.Supported(request.Model)) throw new WorkspaceException("Select a permitted Copilot model.");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromMinutes(4));
@@ -106,13 +107,16 @@ public sealed class AgentSessions(ToolApprovals? approvals = null) : IAgentSessi
                 throw new WorkspaceException("This model does not offer that reasoning level.");
             var options = new CreateSessionOptions
             {
+                Events = new() { Streaming = request.Turn != null, OnEvent = e => Report(e, request) },
                 Model = model.Id, WorkingDirectory = request.Directory ?? Path.GetTempPath(),
                 EnableConfigDiscovery = request.Discovery,
                 Skills = new() { Directories = LocalExtensions.SkillDirectories(request.Directory).ToList() },
                 Permissions = new() { OnRequest = (permission, _) => DecideAsync(permission, request, token) },
                 Execution = new() { MaxToolTurns = request.Discovery ? 12u : 1u }
             };
-            if (!request.Discovery) options.Tools = new() { AvailableTools = [] };
+            options.Tools = request.Discovery
+                ? new() { ExcludedTools = ["powershell", "bash", "edit", "create", "write", "apply_patch", "task"] }
+                : new() { AvailableTools = [] };
             if (!string.IsNullOrEmpty(request.Effort)) options.Inference = new() { ReasoningEffort = request.Effort };
             await using var session = await client.CreateSessionAsync(options, token);
             var files = request.Files ?? [];
@@ -128,8 +132,21 @@ public sealed class AgentSessions(ToolApprovals? approvals = null) : IAgentSessi
                 Attachments = files.Where(f => f.Mime.StartsWith("image/")).Select(f => (Attachment)new AttachmentBlob
                     { Data = f.Data, MimeType = f.Mime, DisplayName = f.Name }).ToList()
             };
-            var reply = await session.SendAndWaitAsync(message, TimeSpan.FromMinutes(3), token);
-            return reply?.Data.Content ?? throw new WorkspaceException("No response was returned by Copilot.");
+            request.Turn?.Report("phase", request.Structured ? "Preparing a plan" : "Waiting for Copilot");
+            var response = session.SendAndWaitAsync(message, TimeSpan.FromMinutes(3), token);
+            request.Turn?.EnableSteering(async (text, cancel) =>
+            {
+                await session.SendAsync(new MessageOptions { Prompt = text, Mode = "immediate" }, cancel);
+            });
+            try
+            {
+                var reply = await response;
+                return reply?.Data.Content ?? throw new WorkspaceException("No response was returned by Copilot.");
+            }
+            finally
+            {
+                if (request.Turn != null) await request.Turn.EndSteeringAsync();
+            }
         }
         catch (Exception ex) when (ex is not WorkspaceException && !ct.IsCancellationRequested)
         {
@@ -138,20 +155,40 @@ public sealed class AgentSessions(ToolApprovals? approvals = null) : IAgentSessi
         }
     }
 
+    private static void Report(SessionEvent update, AgentRequest request)
+    {
+        if (request.Turn is not { } turn) return;
+        switch (update)
+        {
+            case AssistantMessageDeltaEvent delta when !request.Structured:
+                turn.Report("delta", delta.Data.DeltaContent);
+                break;
+            case ToolExecutionStartEvent start:
+                turn.Report("tool", start.Data.McpServerName is { } server
+                    ? server + " / " + start.Data.McpToolName : start.Data.ToolName, start.Data.ToolCallId);
+                break;
+            case ToolExecutionCompleteEvent complete:
+                turn.Report(complete.Data.Success ? "success" : "failure",
+                    complete.Data.Success ? "Completed" : "Failed", complete.Data.ToolCallId);
+                break;
+        }
+    }
+
     private async Task<PermissionDecision> DecideAsync(PermissionRequest permission, AgentRequest request, CancellationToken ct)
     {
         if (!request.Discovery || permission.ManagedApprovalRequired is true) return PermissionDecision.UserNotAvailable();
-        if (permission is PermissionRequestRead { RequestSandboxBypass: not true, ResolvedPath: string path } &&
-            request.Directory != null && Path.IsPathFullyQualified(path))
+        if (permission is PermissionRequestRead { RequestSandboxBypass: not true } read &&
+            ProjectReadScope.Allows(request.Directory, read.Path) &&
+            (string.IsNullOrWhiteSpace(read.ResolvedPath) || ProjectReadScope.Allows(request.Directory, read.ResolvedPath)))
         {
-            var relative = Path.GetRelativePath(request.Directory, path);
-            if (!Path.IsPathRooted(relative) && !relative.StartsWith("..") &&
-                !relative.Split(Path.DirectorySeparatorChar).Any(p => p is ".git" or ".env" or ".ssh" || p.StartsWith(".env.")))
-                return PermissionDecision.ApproveOnce();
+            var file = Path.GetRelativePath(request.Directory!, Path.GetFullPath(read.Path, request.Directory!));
+            request.Turn?.Report("read", "Read access · " + file);
+            return PermissionDecision.ApproveOnce();
         }
         if (permission is PermissionRequestMcp { ReadOnly: true } mcp && approvals != null &&
             await approvals.AskAsync(request.ProjectId, "Copilot", $"Read via {mcp.ServerName} / {mcp.ToolName}\n{JsonSerializer.Serialize(mcp.Args)}", ct))
             return PermissionDecision.ApproveOnce();
+        request.Turn?.Report("permission", "Blocked by read-only policy · " + permission.Kind);
         return PermissionDecision.UserNotAvailable();
     }
 }

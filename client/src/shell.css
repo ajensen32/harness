@@ -2,26 +2,27 @@
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
   padding: 0;
-  --bg: #f7f8fa;
-  --line: #dfe3e9;
-  --wash: #e8eeff;
-  --muted: #59667a;
-  --accent: #3056b0;
-  --primary: #2954bd;
-  --ink: #1b2435;
+  --bg: #f6f6f5;
+  --paper: #fff;
+  --ink: #20221d;
+  --muted: #63635f;
+  --line: #deded9;
+  --primary: #952a3f;
+  --accent: #96223f;
+  --wash: #f7edef;
 }
 .workspace.shell[data-theme='dark'] {
-  --bg: #10151e;
-  --paper: #171f2c;
-  --ink: #edf2fc;
-  --muted: #acb9ce;
-  --line: #303c50;
-  --wash: #233755;
-  --accent: #a8c5ff;
-  --primary: #315dbb;
+  --bg: #1c1c1b;
+  --paper: #252524;
+  --ink: #f6f6f3;
+  --muted: #bdbdb7;
+  --line: #454543;
+  --wash: #432830;
+  --accent: #ffacbb;
+  --primary: #9f3049;
 }
 button.primary:hover {
-  background: #21459c;
+  background: #762036;
 }
 .rail {
   display: flex;
@@ -36,22 +37,27 @@ button.primary:hover {
   z-index: 4;
 }
 .wordmark {
-  height: 76px;
+  height: 72px;
   font-size: 20px;
   letter-spacing: -0.8px;
-  padding-left: 12px;
+  padding-left: 5px;
   font-weight: 720;
   color: var(--ink);
   gap: 11px;
   flex: none;
 }
-.wordmark svg {
-  color: white;
-  background: var(--primary);
-  padding: 5px;
-  border-radius: 8px;
-  width: 30px;
-  height: 30px;
+.wordmark img {
+  width: 110px;
+}
+.wordmark span {
+  font:
+    500 18px 'Barlow Semi Condensed',
+    sans-serif;
+  border-left: 1px solid var(--line);
+  padding-left: 9px;
+}
+[data-theme='dark'] .wordmark img {
+  filter: brightness(0) invert(1);
 }
 .rail nav {
   display: grid;
@@ -61,7 +67,7 @@ button.primary:hover {
 .rail-bottom {
   min-width: 0;
   color: var(--muted);
-  border-radius: 8px;
+  border-radius: 3px;
   padding: 11px 13px;
   gap: 11px;
   font-weight: 520;
@@ -101,8 +107,8 @@ button.primary:hover {
   margin-top: auto;
 }
 .shell header {
-  height: 59px;
-  border-top: none;
+  height: 52px;
+  border-top: 4px solid var(--primary);
   display: flex;
   gap: 10px;
   align-items: center;
@@ -138,7 +144,7 @@ button.primary:hover {
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 0;
   margin-bottom: 32px;
 }
 .summary-grid > div {
@@ -146,7 +152,7 @@ button.primary:hover {
   background: var(--paper);
   border: 1px solid var(--line);
   padding: 18px;
-  border-radius: 13px;
+  border-radius: 0;
   display: grid;
   gap: 4px;
 }
@@ -188,7 +194,7 @@ button.primary:hover {
   flex-wrap: wrap;
 }
 .shell .board-layout {
-  grid-template-columns: minmax(0, 1fr) 212px;
+  grid-template-columns: minmax(0, 1fr) minmax(252px, 26%);
   gap: 18px;
 }
 .board-layout aside {
@@ -210,8 +216,8 @@ button.primary:hover {
 .composer {
   border: 1px solid var(--line);
   padding: 10px;
-  border-radius: 15px;
-  box-shadow: 0 3px 12px #15204409;
+  border-radius: 6px;
+
   background: var(--paper);
 }
 .composer:focus-within {
@@ -219,7 +225,7 @@ button.primary:hover {
 }
 .composer textarea {
   padding: 7px;
-  min-height: 100px;
+  min-height: 65px;
   border: 0;
   outline: none;
   width: 100%;

@@ -48,7 +48,7 @@ export type BoardData = {
     revision: number
     items: Item[]
     decisions: string[]
-    history: { role: string; text: string; at: string }[]
+    history: Message[]
     inbox: { reason: string; proposal: string; dismissed: boolean; sources?: string[] }[]
   }
 }
@@ -106,4 +106,47 @@ export function useInventory(projectId: string) {
     return () => ctrl.abort()
   }, [projectId, revision])
   return { data, error, reload: () => refresh((v) => v + 1) }
+}
+
+export type Step = { kind: string; text: string; at: string; callId?: string }
+export type Message = { role: string; text: string; at: string; steps?: Step[]; model?: string }
+export type LiveTurn = { id?: string; messages: Message[]; steps: Step[]; answer: string; mode: string }
+
+export async function streamChat(
+  payload: unknown,
+  signal: AbortSignal,
+  update: (event: Step & { turnId?: string }) => void
+) {
+  const response = await fetch('/api/delivery/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+    signal,
+    body: JSON.stringify(payload)
+  })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => ({}))
+    throw new Error(problem.title || 'Could not start this turn.')
+  }
+  if (!response.body) throw new Error('No response stream. Refresh before retrying.')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  try {
+    while (true) {
+      const chunk = await reader.read()
+      if (chunk.done) break
+      buffer += chunk.value
+      const lines = buffer.split('\n')
+      buffer = lines.pop() || ''
+      for (const line of lines) {
+        if (!line.trim()) continue
+        const frame = JSON.parse(line)
+        if (frame.kind === 'error') throw new Error(frame.text)
+        if (frame.kind === 'done') return frame.state as BoardData
+        update(frame)
+      }
+    }
+    throw new Error('The connection closed before confirmation. Refresh before retrying.')
+  } finally {
+    reader.releaseLock()
+  }
 }

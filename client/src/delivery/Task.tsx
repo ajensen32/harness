@@ -1,3 +1,4 @@
+import { Markdown } from './Markdown'
 import { useState } from 'react'
 import type { BoardData, Item, Submit } from './api'
 
@@ -35,7 +36,7 @@ export function Task({ item, index, state, locked, submit, model, account }: Pro
       <p className="path">
         {repo} · revision {item.revision} {item.model} {item.baseRevision?.slice(0, 10)}
       </p>
-      <p>{item.scope}</p>
+      <Markdown text={item.scope} />
       {item.files?.length > 0 && (
         <>
           <strong>Approved file scope</strong>
@@ -44,7 +45,7 @@ export function Task({ item, index, state, locked, submit, model, account }: Pro
       )}
       {item.exclusions && <p>Excludes {item.exclusions}</p>}
       <strong>Acceptance check</strong>
-      <p>{item.acceptance}</p>
+      <Markdown text={item.acceptance} />
       {deps.length > 0 && (
         <p>
           Requires {deps.map((t) => t?.title).join(', ')} ·{' '}
@@ -80,7 +81,7 @@ export function Task({ item, index, state, locked, submit, model, account }: Pro
       {item.review && (
         <>
           <strong>Independent review</strong>
-          <pre>{item.review}</pre>
+          <Markdown text={item.review} />
         </>
       )}
       {stale && <p>This task uses an older decision revision.</p>}
@@ -136,14 +137,23 @@ export function Task({ item, index, state, locked, submit, model, account }: Pro
       {['Accepted', 'Cancelled', 'Superseded'].includes(item.state) && (
         <div className="actions wrap">
           <label>
-            Active human minutes · {item.attentionMinutes == null ? 'unrecorded' : item.attentionMinutes + ' saved'}
-            <input type="number" min="0" max="100000" value={minutes}
-              onChange={(e) => setMinutes(e.target.value)} placeholder="Include planning and rework" />
+            Active human minutes ·{' '}
+            {item.attentionMinutes == null ? 'unrecorded' : item.attentionMinutes + ' saved'}
+            <input
+              type="number"
+              min="0"
+              max="100000"
+              value={minutes}
+              onChange={(e) => setMinutes(e.target.value)}
+              placeholder="Include planning and rework"
+            />
           </label>
-          <button disabled={locked || minutes === ''}
+          <button
+            disabled={locked || minutes === ''}
             onClick={async () => {
               if (await submit('attention', { itemId: item.id, minutes: Number(minutes) })) setMinutes('')
-            }}>
+            }}
+          >
             Save minutes
           </button>
         </div>

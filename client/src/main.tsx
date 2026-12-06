@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Activity,
   ChartColumn,
@@ -11,18 +11,21 @@ import {
   Moon,
   Settings,
   Sun,
-  FolderGit2,
-  PanelsTopLeft
+  FolderGit2
 } from 'lucide-react'
 import { Projects } from './projects/Projects'
 import { Runtime } from './runtime/Runtime'
 import { Board } from './delivery/Board'
 import { api } from './delivery/api'
 import { Overview, needs, type Summary } from './overview/Overview'
-import '@fontsource-variable/inter/index.css'
+import '@fontsource-variable/nunito-sans/index.css'
+import '@fontsource/barlow-semi-condensed/latin-500.css'
+import '@fontsource/barlow-semi-condensed/latin-600.css'
+import logo from './tenaska.svg'
 import './style.css'
 import './workspace.css'
 import './shell.css'
+import './brand.css'
 
 const pages = { Home: House, Inbox, Activity, Improvements: Lightbulb, Analytics: ChartColumn, Settings }
 function Workspace() {
@@ -31,6 +34,16 @@ function Workspace() {
   const [error, fail] = useState('')
   const [menu, open] = useState(false)
   const [dark, setDark] = useState(localStorage.getItem('mode') === 'dark')
+  const [openTurns, keep] = useState<string[]>([])
+  const retain = useCallback((id: string, active: boolean) => {
+    keep((previous) =>
+      previous.includes(id) === active
+        ? previous
+        : active
+          ? [...previous, id]
+          : previous.filter((p) => p !== id)
+    )
+  }, [])
   const [route, tab] = current.split('/')
   const project = /^[\da-f-]{36}$/i.test(route) ? route : ''
   const page = Object.hasOwn(pages, route) ? route : 'Home'
@@ -67,8 +80,8 @@ function Workspace() {
     <div className="workspace shell" data-theme={dark ? 'dark' : 'light'}>
       <aside className={'rail ' + (menu ? 'expanded' : '')}>
         <a className="wordmark" href="#Home" onClick={() => open(false)}>
-          <PanelsTopLeft />
-          Harness
+          <img src={logo} alt="Tenaska" />
+          <span>Harness</span>
         </a>
         <nav aria-label="Workspace">
           {Object.entries(pages).map(([name, Icon]) => (
@@ -96,6 +109,7 @@ function Workspace() {
             >
               <FolderGit2 />
               <span>{p.name}</span>
+              {openTurns.includes(p.id) && <span aria-label="Active conversation" className="turn-dot" />}
             </a>
           ))}
         </nav>
@@ -139,13 +153,17 @@ function Workspace() {
               {error} <button onClick={() => window.dispatchEvent(new Event('harness-update'))}>Retry</button>
             </div>
           )}
-          {project ? (
-            <Board
-              key={current}
-              id={project}
-              initial={tab === 'Inbox' ? 'Inbox' : tab === 'Work%20plan' ? 'Work plan' : 'Discussion'}
-            />
-          ) : page === 'Settings' ? (
+          {Array.from(new Set([...openTurns, project].filter(Boolean))).map((id) => (
+            <div hidden={id !== project} key={id}>
+              <Board
+                id={id}
+                retain={retain}
+                visible={id === project}
+                initial={tab === 'Inbox' ? 'Inbox' : tab === 'Work%20plan' ? 'Work plan' : 'Discussion'}
+              />
+            </div>
+          ))}
+          {project ? null : page === 'Settings' ? (
             <Runtime projectId="" />
           ) : (
             <>

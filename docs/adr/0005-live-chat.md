@@ -1,0 +1,15 @@
+# ADR 0005 · One project conversation with short-lived execution sessions
+
+Accepted. The user needs a continuous conversation, visibility into work in progress and the ability to add context without launching another job. A project owns a chronological transcript in its versioned board. Recent messages, decisions, knowledge and work records form a fresh request for each Copilot turn. The model sees a bounded portion of the conversation. The developer can read the full saved history. Promote lasting requirements to decisions. A dedicated long-running SDK session would make reconnects and isolation between roles harder.
+
+## Transport and ownership
+
+The same-origin [chat endpoint](../../src/Harness.Web/Delivery/ChatStream.cs) supports plain JSON and streaming POSTs with an Accept header of `application/x-ndjson`. Each newline terminates a complete JSON object. A start event supplies a random turn ID. Subsequent frames contain phases, assistant deltas, permission outcomes, tool names and completion events. Structured planners emit progress and a validated summary. A done event supplies the committed board. An error or a broken stream leaves the client with a recoverable draft. Avoid automatically resubmitting paid work.
+
+An in-process [turn registry](../../src/Harness.Application/Delivery/ActiveTurns.cs) pairs a project with a live turn. The [steering command](../../src/Harness.Application/Delivery/SteerChat/SteerChatCommandHandler.cs) requires the project and turn IDs. It delivers text to the same active SDK session in immediate mode. At most eight notes per turn are supported. Acknowledgment confirms submission. Check the answer for actual incorporation. Completion shuts down steering and saves accepted notes with the answer. Switching project views in one tab can retain the connection. Closing or reloading the page ends it. Revisit durable reconnection before shared hosting.
+
+## Data boundaries
+
+The saved trace contains at most 128 display events, including relative names for scoped reads. No raw tool arguments, full tool results, private reasoning or token deltas are copied into trace records. The final answer can itself include sensitive material. The browser renders Markdown without raw HTML, remote images or executable links. A full channel may skip intermediate frames. The persisted result is authoritative. Read permission requires an existing project path and rejects bypass requests and linked paths. A GitHub cloud job runs against an already approved brief. Changing the chat does not rewrite that approval.
+
+Project creation saves the primary project and any additional repository links in a single database transaction. The primary local directory is the SDK working directory. Additional repository links supply project context and eligible cloud targets. No bulk cloning or filesystem access to another checkout is implied. Existing boards need no schema migration. Older hosts ignore the new optional history fields and may discard them on a subsequent save. Back up boards before a downgrade.

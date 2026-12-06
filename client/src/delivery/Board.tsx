@@ -1,5 +1,8 @@
+import { Transcript } from './Transcript'
+import { Workflow } from './Workflow'
+import { streamChat, type LiveTurn } from './api'
 import { useEffect, useState, useRef } from 'react'
-import { ArrowLeft, ChevronRight, ListChecks, MessagesSquare, Plus, RefreshCw, Inbox } from 'lucide-react'
+import { ChevronRight, ListChecks, MessagesSquare, Plus, RefreshCw, Inbox } from 'lucide-react'
 import { projectName } from '../projects/api'
 import { api, type BoardData, type Submit, useInventory } from './api'
 import { WorkerStats } from './WorkerStats'
@@ -9,15 +12,34 @@ import { Composer } from './Composer'
 import { ContextEditor } from './ContextEditor'
 import { Dialog } from '../Dialog'
 
-export function Board({ id, initial }: { id: string; initial: string }) {
+export function Board({
+  id,
+  initial,
+  retain,
+  visible
+}: {
+  id: string
+  initial: string
+  retain: (id: string, active: boolean) => void
+  visible: boolean
+}) {
   const [state, set] = useState<BoardData>()
   const [error, fail] = useState('')
   const [busy, work] = useState('')
   const [tab, show] = useState(initial)
+  const [turn, setTurn] = useState<LiveTurn>()
+  const [steering, setSteering] = useState(false)
+  const additions = useRef<string[]>([])
   const [text, write] = useState('')
+  const keepOpen = !!turn || !!text
+  useEffect(() => retain(id, keepOpen), [retain, id, keepOpen])
+  useEffect(() => {
+    if (visible) show(initial)
+  }, [visible, initial])
   const [choice, choose] = useState('')
   const [manual, create] = useState(false)
   const runtime = useInventory(id)
+  const [flowOpen, toggleFlow] = useState(false)
   const [editing, edit] = useState(false)
   const [reply, answer] = useState<Record<string, string>>({})
   const ctrl = useRef<AbortController | null>(null)
@@ -42,6 +64,7 @@ export function Board({ id, initial }: { id: string; initial: string }) {
   const locked = !!busy || !!state?.board.items.some((t) => t.state === 'Running')
 
   useEffect(() => {
+    if (!visible) return
     const ctrl = new AbortController()
     const refresh = () =>
       api<BoardData>(encodeURIComponent(id), undefined, ctrl.signal)
@@ -55,7 +78,7 @@ export function Board({ id, initial }: { id: string; initial: string }) {
       ctrl.abort()
       clearInterval(timer)
     }
-  }, [id, active])
+  }, [id, active, visible])
 
   const submit: Submit = async (action, payload) => {
     if (!state || locked) return false
@@ -63,11 +86,18 @@ export function Board({ id, initial }: { id: string; initial: string }) {
     work(action)
     fail('')
     try {
-      const next = await api<BoardData>(
-        action,
-        { ...payload, projectId: id, version: state.version },
-        ctrl.current.signal
-      )
+      const body = { ...payload, projectId: id, version: state.version }
+      const next =
+        action === 'chat'
+          ? await streamChat(body, ctrl.current.signal, (frame) => {
+              setTurn((t) => {
+                if (!t) return t
+                if (frame.kind === 'start') return { ...t, id: frame.turnId }
+                if (frame.kind === 'delta') return { ...t, answer: t.answer + frame.text }
+                return { ...t, steps: [...t.steps, frame] }
+              })
+            })
+          : await api<BoardData>(action, body, ctrl.current.signal)
       set(next)
       window.dispatchEvent(new Event('harness-update'))
       return true
@@ -91,14 +121,50 @@ export function Board({ id, initial }: { id: string; initial: string }) {
       !confirm('This supersedes draft and queued work. Continue?')
     )
       return false
-    const ok = await submit(
-      decision ? 'decisions' : 'chat',
-      decision ? { text } : { text, model, account, mode, plan: mode === 'Plan', files, effort }
-    )
-    if (ok) {
+    if (turn) {
+      if (!turn.id || steering) return false
+      setSteering(true)
+      fail('')
+      const note = text
       write('')
-      if (mode === 'Plan') show('Work plan')
+      try {
+        await api('steer', { projectId: id, turnId: turn.id, text: note }, ctrl.current?.signal)
+        additions.current.push(note)
+        setTurn(
+          (current) =>
+            current && {
+              ...current,
+              messages: [...current.messages, { role: 'You', text: note, at: new Date().toISOString() }]
+            }
+        )
+        return true
+      } catch (e) {
+        write((current) => [note, current].filter(Boolean).join('\n'))
+        fail('Context delivery unconfirmed. ' + (e as Error).message)
+        return false
+      } finally {
+        setSteering(false)
+      }
     }
+    if (locked) return false
+    if (decision) {
+      const ok = await submit('decisions', { text })
+      if (ok) write('')
+      return ok
+    }
+    additions.current = []
+    const message = text + files.map((f) => '\nAttached · ' + (f as { name: string }).name).join('')
+    setTurn({
+      messages: [{ role: 'You', text: message, at: new Date().toISOString() }],
+      steps: [],
+      answer: '',
+      mode
+    })
+    write('')
+    const ok = await submit('chat', { text, model, account, mode, plan: mode === 'Plan', files, effort })
+    const notes = additions.current
+    if (!ok) write((current) => [text, ...notes, current].filter(Boolean).join('\n'))
+    setTurn(undefined)
     return ok
   }
   if (!state)
@@ -123,34 +189,44 @@ export function Board({ id, initial }: { id: string; initial: string }) {
   ]
   return (
     <div className="board">
-      <a href="#" className="back">
-        <ArrowLeft size={15} />
-        All projects
-      </a>
       <div className="row project-title">
         <h1>{board.context?.name || projectName(project)}</h1>
         <div className="actions">
-          <button onClick={() => edit(true)}>Project settings</button>
+          <button disabled={!!busy} onClick={() => edit(true)}>
+            Project settings
+          </button>
           <button onClick={() => location.reload()} disabled={!!busy}>
             <RefreshCw size={14} />
             Refresh
           </button>
         </div>
       </div>
-      <p className="goal">{project.goal}</p>
+
+      <nav aria-label="Project views">
+        {tabs.map((t) => (
+          <button key={t.name} aria-pressed={tab === t.name} onClick={() => show(t.name)}>
+            <t.icon />
+            {t.name}
+            <span>{t.count}</span>
+          </button>
+        ))}
+        <button className="flow-toggle" aria-expanded={flowOpen} onClick={() => toggleFlow(!flowOpen)}>
+          Workflow{turn ? ' •' : ''}
+        </button>
+      </nav>
       <div className="board-layout">
-        <aside>
-          <nav aria-label="Project views">
-            {tabs.map((t) => (
-              <button key={t.name} aria-pressed={tab === t.name} onClick={() => show(t.name)}>
-                <t.icon />
-                {t.name}
-                <span>{t.count}</span>
-              </button>
-            ))}
-          </nav>
+        <aside className={flowOpen ? 'expanded' : ''}>
+          <Workflow
+            board={board}
+            turn={turn}
+            plan={() => {
+              toggleFlow(false)
+              show('Work plan')
+            }}
+          />
           <div className="context">
-            <div className="kicker">Project context</div>
+            <h2>Project context</h2>
+            <p className="goal">{project.goal}</p>
             <p className="path">
               {project.localPath ||
                 (project.localOnly
@@ -173,7 +249,7 @@ export function Board({ id, initial }: { id: string; initial: string }) {
                 <p>{context.knowledge}</p>
               </details>
             )}
-            <h3>Decisions · {board.revision}</h3>
+            <h3>Decisions · {board.decisions.length}</h3>
             {board.decisions.length ? (
               <ol>
                 {board.decisions.map((d, i) => (
@@ -185,65 +261,44 @@ export function Board({ id, initial }: { id: string; initial: string }) {
             )}
           </div>
         </aside>
-        <section className="panel">
+        <section className={tab === 'Discussion' ? 'panel conversation' : 'panel'}>
           {(active || busy === 'chat' || busy === 'inspect') && <Permissions projectId={id} />}
           {error && <p role="alert">{error}</p>}
-          {busy && (
-            <p role="status">{busy === 'chat' ? 'Waiting for your agent…' : 'Updating the workspace…'}</p>
-          )}
-          {tab === 'Discussion' && (
-            <>
-              <div className="row">
-                <h2>Discussion</h2>
-                <button className="subtle" onClick={runtime.reload}>
-                  <RefreshCw />
-                  {runtime.data?.login || 'Check sign-in'}
-                </button>
-              </div>
-              <p className="small">
-                {runtime.error ||
-                  runtime.data?.notice ||
-                  (!runtime.data
-                    ? 'Checking Copilot…'
-                    : 'GitHub Copilot · ' + context.autonomy + (context.paused ? ' · dispatch paused' : ''))}
-              </p>
-              <div className="history">
-                {!board.history.some((m) => m.role !== 'Settings') && (
-                  <div className="starter">
-                    <MessagesSquare size={25} />
-                    <h3>What do you want to change?</h3>
-                    <p>
-                      Ask your agent to clarify the requirements, save a decision, or turn a request into
-                      reviewable tasks.
-                    </p>
-                  </div>
-                )}
-                {board.history
-                  .filter((m) => m.role !== 'Settings')
-                  .reverse()
-                  .map((m, i) => (
-                    <article key={board.history.length - i}>
-                      <strong>{m.role}</strong>
-                      <time>{new Date(m.at).toLocaleString()}</time>
-                      <p>{m.text}</p>
-                    </article>
-                  ))}
-              </div>
-              <Composer
-                {...{ text, write, models, model, choose, busy, send }}
-                stop={() => ctrl.current?.abort()}
-                autonomy={context.autonomy}
-                level={(autonomy) => void submit('context', { context: { ...context, autonomy } })}
-              />
-              <p className="small">
-                {context.autonomy === 'Delegated'
-                  ? 'Approved work can receive automatic independent review if enabled in project settings.'
-                  : context.autonomy === 'Shadow'
-                    ? 'Compare an AI recommendation with your decision. Only you approve work.'
-                    : 'Review each draft before dispatch. No automatic implementation.'}
-              </p>
-            </>
-          )}
+          {busy && busy !== 'chat' && <p role="status">Updating the workspace…</p>}
+          <div hidden={tab !== 'Discussion'} className="discussion">
+            <div className="chat-heading">
+              <strong>GitHub Copilot</strong>
+              <button className="subtle" disabled={!!busy} onClick={runtime.reload}>
+                <RefreshCw />
+                {runtime.data?.login || 'Check sign-in'}
+              </button>
+            </div>
+            {(runtime.error || runtime.data?.notice || !runtime.data) && (
+              <p className="small">{runtime.error || runtime.data?.notice || 'Checking Copilot…'}</p>
+            )}
+            <Transcript
+              history={board.history}
+              visible={visible && tab === 'Discussion'}
+              turn={turn}
+              plan={() => show('Work plan')}
+            />
+            <Composer
+              canSteer={!!turn?.id && !steering}
+              steering={steering}
+              {...{ text, write, models, model, choose, busy, send }}
+              stop={() => ctrl.current?.abort()}
+              autonomy={context.autonomy}
+              level={(autonomy) => void submit('context', { context: { ...context, autonomy } })}
+            />
+            <p className="small policy">
+              {context.paused ? 'New dispatches paused. ' : ''}
+              {context.autonomy === 'Delegated'
+                ? 'Approved work can receive automatic independent review if enabled in project settings.'
+                : context.autonomy === 'Shadow'
+                  ? 'Compare an AI recommendation with your decision. Only you approve work.'
+                  : 'You approve each task before it runs in the cloud.'}
+            </p>
+          </div>
           {tab === 'Work plan' && (
             <>
               <div className="row">
@@ -354,7 +409,7 @@ export function Board({ id, initial }: { id: string; initial: string }) {
           )}
         </section>
       </div>
-      {editing && (
+      {visible && editing && (
         <ContextEditor
           initial={context}
           close={() => edit(false)}
@@ -362,7 +417,7 @@ export function Board({ id, initial }: { id: string; initial: string }) {
           {...{ submit, error }}
         />
       )}
-      {manual && (
+      {visible && manual && (
         <Dialog title="Add task" close={() => create(false)}>
           <form
             onSubmit={async (event) => {

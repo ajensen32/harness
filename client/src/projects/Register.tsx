@@ -1,148 +1,161 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { FolderOpen, GitBranch } from 'lucide-react'
 import { Dialog } from '../Dialog'
-import { discover, registerProject, type Project, type Discovery } from './api'
+import { discover, pickFolder, registerProject, type Project, type Discovery } from './api'
+import { RepositoryPicker } from './RepositoryPicker'
 
 export function Register({ close, saved }: { close: () => void; saved: (project: Project) => void }) {
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState('')
-  const [source, setSource] = useState('Manual')
+  const [source, choose] = useState('GitHub')
+  const [repos, setRepos] = useState<string[]>([])
+  const [account, bind] = useState<string>()
   const [folder, setFolder] = useState('')
   const [results, setResults] = useState<Discovery>()
-  const [selection, select] = useState('')
-  const [filter, search] = useState('')
-
-  async function load(mode: string, path = '') {
-    setSource(mode)
-    setProblem('')
-    setResults(undefined)
-    search('')
-    select('')
-    if (mode === 'Manual' || mode === 'Idea') return
-    setBusy(true)
+  const [busy, work] = useState(false)
+  const [problem, fail] = useState('')
+  const request = useRef<AbortController | null>(null)
+  useEffect(() => () => request.current?.abort(), [])
+  async function browse(native: boolean) {
+    const controller = new AbortController()
+    request.current = controller
+    work(true)
+    fail('')
     try {
-      setResults(await discover(mode === 'GitHub', path))
-    } catch (error) {
-      setProblem((error as Error).message)
+      const path = native ? await pickFolder(controller.signal) : folder
+      if (native && !path) return
+      const data = await discover(false, path || '', controller.signal)
+      setResults(data)
+      if (path) setFolder(path)
+    } catch (e) {
+      if (!controller.signal.aborted) fail((e as Error).message)
     } finally {
-      setBusy(false)
+      work(false)
     }
   }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    setBusy(true)
-    setProblem('')
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    const pending = String(form.get('pendingRepository') || '')
+    const names = source === 'GitHub' ? [...repos] : []
+    if (pending && !names.length && !names.some((v) => v.toLowerCase() === pending)) names.push(pending)
+    if (source === 'GitHub' && !names.length) {
+      fail('Select a GitHub repository or enter a valid owner/name.')
+      return
+    }
+    work(true)
+    fail('')
     try {
-      const local = source === 'Local'
       saved(
         await registerProject(
-          local ? '' : selection.trim(),
+          names[0] || '',
           String(form.get('goal')).trim(),
-          local ? selection : undefined,
-          String(form.get('name') || '').trim()
+          source === 'Local' ? folder.trim() : undefined,
+          String(form.get('name') || '').trim(),
+          names.slice(1),
+          source === 'GitHub' ? account : undefined
         )
       )
-    } catch (error) {
-      setProblem((error as Error).message)
-      setBusy(false)
+    } catch (e) {
+      fail((e as Error).message)
+      work(false)
     }
   }
-  const items =
-    results?.checkouts.map((c) => ({ key: c.path, label: c.repository || c.name, hint: c.path })) ?? []
-  for (const name of results?.repositories ?? []) items.push({ key: name, label: name, hint: 'GitHub' })
-  const matches = items.filter(
-    (x) =>
-      x.key.toLowerCase().includes(filter.toLowerCase()) ||
-      x.label.toLowerCase().includes(filter.toLowerCase())
-  )
   return (
     <Dialog title="Add project" close={close}>
       <div className="choices">
-        {['Idea', 'Manual', 'Local', 'GitHub'].map((mode) => (
-          <button disabled={busy} key={mode} aria-pressed={source === mode} onClick={() => load(mode)}>
-            {mode}
+        {['GitHub', 'Local', 'Idea'].map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            disabled={busy}
+            aria-pressed={source === mode}
+            onClick={() => {
+              choose(mode)
+              fail('')
+            }}
+          >
+            {mode === 'GitHub' ? <GitBranch /> : mode === 'Local' ? <FolderOpen /> : null}
+            {mode === 'Local' ? 'Local folder' : mode}
           </button>
         ))}
       </div>
-      {source === 'Local' && (
-        <div className="row">
-          <input
-            aria-label="Local folder"
-            value={folder}
-            onChange={(e) => setFolder(e.target.value)}
-            placeholder="Absolute folder path"
-          />
-          <button disabled={busy} onClick={() => load(source, folder)}>
-            Scan
-          </button>
-        </div>
-      )}
-      {results && (
-        <>
-          <p className="small">
-            {results.account
-              ? 'Signed in as ' + results.account
-              : 'Select a checkout or scan an exact folder.'}{' '}
-            {results.notice}
-          </p>
-          <input
-            aria-label="Filter repositories"
-            placeholder="Filter repositories…"
-            value={filter}
-            onChange={(e) => search(e.target.value)}
-          />
-          <div className="picker">
-            {matches.map((item) => (
-              <button key={item.key} aria-pressed={selection === item.key} onClick={() => select(item.key)}>
-                <strong>{item.label}</strong>
-                <small>{item.hint}</small>
-              </button>
-            ))}
-            {!matches.length && <p>No matches. Check your search or host access.</p>}
-          </div>
-        </>
-      )}
-      {busy && <p role="status">Working…</p>}
       <form onSubmit={submit}>
+        {source === 'GitHub' && (
+          <RepositoryPicker
+            primary
+            values={repos}
+            account={account}
+            change={(values, login) => {
+              setRepos(values)
+              bind(login || account)
+            }}
+          />
+        )}
+        {source === 'Local' && (
+          <>
+            <button type="button" disabled={busy} onClick={() => browse(true)}>
+              <FolderOpen />
+              Choose folder
+            </button>
+            <label>
+              Local folder
+              <input
+                required
+                placeholder="Absolute path on this computer"
+                value={folder}
+                onChange={(e) => setFolder(e.target.value)}
+              />
+            </label>
+            <button disabled={busy} type="button" onClick={() => browse(false)}>
+              Scan for repositories
+            </button>
+            {results && (
+              <div className="picker">
+                {results.checkouts.map((c) => (
+                  <button
+                    type="button"
+                    key={c.path}
+                    aria-pressed={folder === c.path}
+                    onClick={() => setFolder(c.path)}
+                  >
+                    <strong>{c.repository || c.name}</strong>
+                    <small>{c.path}</small>
+                  </button>
+                ))}
+                <p>
+                  {results.notice ||
+                    (!results.checkouts.length ? 'No matching folders. Enter the full path above.' : '')}
+                </p>
+              </div>
+            )}
+          </>
+        )}
         <label>
           Application name
           <input
             name="name"
-            maxLength={100}
             required={source === 'Idea'}
+            maxLength={100}
             placeholder={
               source === 'Idea' ? 'Name your new project' : 'Optional · distinguish shared repositories'
             }
           />
         </label>
-        {source === 'Manual' && (
-          <label>
-            GitHub repository
-            <input
-              name="repository"
-              placeholder="owner/repository"
-              required
-              maxLength={140}
-              value={selection}
-              onChange={(e) => select(e.target.value)}
-            />
-          </label>
-        )}
         <label>
           Project goal
           <textarea
             name="goal"
-            placeholder="What should this project accomplish?"
             required
             maxLength={1000}
+            placeholder="What should this project accomplish?"
           />
         </label>
+        {busy && <p role="status">Working…</p>}
         {problem && <p role="alert">{problem}</p>}
         <div className="actions">
           <button type="button" onClick={close}>
             Cancel
           </button>
-          <button className="primary" disabled={busy || (source !== 'Idea' && !selection)}>
+          <button className="primary" disabled={busy}>
             Save project
           </button>
         </div>

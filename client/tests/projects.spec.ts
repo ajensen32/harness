@@ -64,7 +64,7 @@ test('save durable decisions, draft tasks, supersede stale work and review impro
   await page.getByLabel('Scope').fill('Reject corrupt files')
   await page.getByLabel('Acceptance check').fill('Cover valid and invalid input')
   await page.getByRole('button', { name: 'Save draft' }).click()
-  await expect(page.getByText('Draft', { exact: true })).toBeVisible()
+  await expect(page.locator('.task').getByText('Draft', { exact: true })).toBeVisible()
   await page.getByText('Request a revision').click()
   await page.getByLabel('Correction').fill('Include an empty input case')
   await page.getByRole('button', { name: 'Create revised draft' }).click()

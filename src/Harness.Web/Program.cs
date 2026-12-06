@@ -1,3 +1,4 @@
+using Harness.Application.Workspace.PickFolder;
 using Harness.Application.Delivery;
 using Harness.Application.Workspace;
 using Harness.Application.Workspace.DiscoverRepositories;
@@ -17,6 +18,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddScoped<ExecutionService>();
 builder.Services.AddSingleton<ICloudTasks, CloudTasks>();
 builder.Services.AddSingleton<ToolApprovals>();
+builder.Services.AddSingleton<ActiveTurns>();
+builder.Services.AddSingleton<IFolderPicker, FolderPicker>();
 builder.Services.AddOptions<DeliveryWorkerOptions>()
     .BindConfiguration(DeliveryWorkerOptions.Section)
     .Validate(x => x.TickSeconds is >= 1 and <= 60 && x.PollSeconds is >= 15 and <= 3600,
@@ -61,6 +64,8 @@ await app.Services.MigrateAsync();
 app.MapGet("/health", () => Results.Ok());
 app.MapProjects();
 app.MapDelivery();
+app.MapPost("/api/folder", (PickFolderCommand message, IMediator mediator, CancellationToken ct) =>
+    mediator.Send(message, ct));
 app.MapGet("/api/repositories", async (string? folder, bool? github, IMediator mediator, CancellationToken ct) =>
     Results.Ok(await mediator.Send(new DiscoverRepositoriesQuery(folder, github == true), ct)));
 app.MapPost("/api/runtime/{runtime}/check", async (string runtime, IMediator mediator, CancellationToken ct) =>

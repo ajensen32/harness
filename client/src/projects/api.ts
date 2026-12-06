@@ -18,12 +18,14 @@ export async function registerProject(
   repository: string,
   goal: string,
   localPath?: string,
-  name?: string
+  name?: string,
+  repositories: string[] = [],
+  account?: string
 ): Promise<Project> {
   const response = await fetch('/api/projects', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ repository, goal, localPath, name })
+    body: JSON.stringify({ repository, goal, localPath, name, repositories, account })
   })
   if (response.status === 409)
     throw new Error((await response.json()).title || 'This repository is already in your workspace.')
@@ -42,8 +44,23 @@ export type Discovery = {
   notice?: string
 }
 
-export async function discover(github: boolean, folder: string): Promise<Discovery> {
-  const response = await fetch('/api/repositories?' + new URLSearchParams({ github: String(github), folder }))
+export async function discover(github: boolean, folder: string, signal?: AbortSignal): Promise<Discovery> {
+  const response = await fetch(
+    '/api/repositories?' + new URLSearchParams({ github: String(github), folder }),
+    { signal }
+  )
   if (!response.ok) throw new Error((await response.json()).title || 'Discovery failed.')
   return response.json()
+}
+
+export async function pickFolder(signal: AbortSignal): Promise<string | undefined> {
+  const response = await fetch('/api/folder', {
+    method: 'POST',
+    signal,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ interactive: true })
+  })
+  if (!response.ok)
+    throw new Error((await response.json()).title || 'Folder selection failed. Enter a path instead.')
+  return (await response.json()).path || undefined
 }

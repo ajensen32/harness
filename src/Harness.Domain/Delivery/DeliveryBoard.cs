@@ -48,7 +48,8 @@ public sealed class DeliveryBoard
     public List<Improvement> Inbox { get; init; } = [];
     public int Revision { get; set; }
 
-    public void Record(string role, string text) => History.Add(new(role, text.Trim(), DateTimeOffset.UtcNow));
+    public void Record(string role, string text, TurnStep[]? steps = null, string? model = null) =>
+        History.Add(new(role, text.Trim(), DateTimeOffset.UtcNow, steps, model));
 
     public void Decide(string text)
     {

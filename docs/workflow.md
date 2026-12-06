@@ -1,9 +1,9 @@
 # First change
 
 1. Run the [desktop launcher](development.md). In Settings, verify the account, refresh model and tool discovery, and test transport if needed. A CLI login, repository access and paid cloud permission are separate. Settings offers browser sign-in on supported Windows installations.
-2. From Home, add an Idea, choose Local, discover GitHub repositories, or enter an owner/name manually. Give projects different names to reuse a primary repository. An Idea needs a linked GitHub target before cloud work. New projects start without permissions to publish autonomously.
+2. On Home choose Add project. Search GitHub and select repositories, or enter owner/name and press Enter to add one manually. The first selection is primary. Alternatively, choose Local folder to browse Windows or paste a path, or start from an Idea. Give projects different names to reuse a primary repository. An Idea needs a linked GitHub target before cloud work. New projects start without permissions to publish autonomously.
 3. Open the project and choose Project settings. Record shared contracts, preferred skill names, linked repository roles and allowed folders. For a shared deployment repository use a relative folder such as `apps/billing`. A link shares access to a source target, never a second project's decisions.
-4. Use Ask for a short exchange, Investigate for read-only discovery, Plan for proposed tasks and Improve for a suggestion. Enter sends and Shift+Enter inserts a newline. Attach up to four UTF-8 text or code files, PNG, JPEG or WebP images totaling at most 5 MiB. Text files must be at most 100,000 characters each. Dictation uses browser speech recognition, which may transmit audio to a browser service. Use Windows voice typing if the browser cannot support it.
+4. Use Ask for regular conversation, Investigate for focused discovery, Plan for proposed tasks and Improve for a suggestion. Ask and Investigate can use read-only tools. Enter sends and Shift+Enter inserts a newline. Attach up to four UTF-8 text or code files, PNG, JPEG or WebP images totaling at most 5 MiB. Text files must be at most 100,000 characters each. Dictation uses browser speech recognition, which may transmit audio to a browser service. Use Windows voice typing if the browser cannot support it.
 5. Save a decision or answer a question in the project Inbox. Check the file list, scope, exclusions, dependencies and tests. Add a draft manually if desired. Cloud approval requires exact relative file paths. Scope additions require a revised draft. The brief sent to GitHub includes approved task fields. Put every necessary requirement in these fields.
 6. Approve one eligible cloud task. Review the repository, model and account before confirming. The default branch and commit are resolved at approval. A changed base blocks submission. A paid task can create a draft PR. Signing out or pausing the host does not cancel a remote task.
 7. Review evidence and independent findings. A GitHub workflow may require human approval. Use Refresh evidence after checks finish, or after a reviewed prerequisite merges. A missing check remains incomplete. No automatic merge or live deployment occurs. Record active minutes when accepting, revising or cancelling a task.
@@ -11,6 +11,14 @@
 ## Attention per accepted change
 
 Open Analytics to see the total recorded human minutes divided by accepted tasks. Include active intake, planning, questions, review and rework. Count shared minutes once. The numerator covers all closed attempts, including cancelled and superseded work. Open the corresponding task on Work plan to fill in missing time or correct a value. The dashboard withholds the average until every closed task is timed and at least one was accepted. Unfinished tasks stay out of the calculation.
+
+## Live chat
+
+Your message appears in Discussion immediately. Watch Workflow beside it or open the Workflow tab on narrow screens. Use Add context or Enter during a local turn to send a text correction. Changes to an already dispatched cloud task need a separate revision. The side panel uses the last observed GitHub task state. Follow the task link for GitHub’s detailed logs. You can switch projects while a local response streams. A refresh interrupts an active stream.
+
+Expand View steps under a saved reply for timing and tool outcomes. Plans stay in the conversation with a Review work plan link. History remains readable after reload. Save a decision when a detail must persist beyond the recent messages sent to the model. If the connection breaks, check the saved transcript before retrying. A local stop cannot recall a request already received by the provider.
+
+For an existing project, use Project settings and Browse GitHub repositories to add or remove links. Check the role and optional folder for each before saving. A link is a cloud target and a project reference. No checkout is downloaded automatically.
 
 ## Autonomy
 

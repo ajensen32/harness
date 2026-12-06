@@ -3,7 +3,6 @@ import { ArrowUpRight, BookMarked, ChevronRight, Plus, Search } from 'lucide-rea
 import { listProjects, projectName, type Project } from './api'
 import { Register } from './Register'
 import { Dialog } from '../Dialog'
-import diagram from './diagram.svg'
 
 export function Projects() {
   const [projects, setProjects] = useState<Project[]>()
@@ -49,7 +48,6 @@ export function Projects() {
             </p>
             {add}
           </div>
-          <img src={diagram} alt="" />
         </section>
       ) : (
         <>
