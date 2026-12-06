@@ -37,7 +37,9 @@ export function Task({ item, index, state, locked, submit, model, account, onIns
       <summary>
         <span className="number">{String(index + 1).padStart(2, '0')}</span>
         {item.title}
-        <span className="badge">{item.state}</span>
+        <span className="badge" data-state={item.state}>
+          {item.state}
+        </span>
       </summary>
       <p className="path">
         {repo} · plan {item.planVersion ?? item.revision} · {item.state} {item.model}{' '}

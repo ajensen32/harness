@@ -106,4 +106,9 @@ test('inspect request coverage, task revisions, redacted activity and Markdown e
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(inspector).toBeInViewport({ ratio: 0.85 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  const activity = inspector.locator('.activity-list li > div').first()
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect.poll(() => activity.evaluate((el) => el.clientWidth)).toBeGreaterThan(190)
+  }
 })

@@ -1,7 +1,7 @@
 import { CaptureButtons, ScreenshotView } from './Screenshots'
 import type { Submit } from './api'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowRight, LoaderCircle } from 'lucide-react'
+import { ArrowDown, ArrowRight, LoaderCircle, Bot } from 'lucide-react'
 import { Markdown } from './Markdown'
 import { Timeline, clock } from './Workflow'
 import type { LiveTurn, Message } from './api'
@@ -82,6 +82,7 @@ export function Transcript({
         {messages.map((m, i) => (
           <article key={m.at + '-' + i} className={m.role === 'You' ? 'mine' : 'reply'}>
             <div className="byline">
+              {m.role === 'Copilot' && <Bot size={17} />}
               <strong>{m.role}</strong>
               <time>{clock(m.at)}</time>
             </div>

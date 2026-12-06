@@ -1,0 +1,264 @@
+/* Shared roles used by the navigation, workspace and native dialogs. */
+.workspace.shell {
+  color-scheme: light;
+  --bg: #f7f8f8;
+  --paper: #fff;
+  --rail: #f6f7f8;
+  --ink: #1e232b;
+  --secondary: #424956;
+  --muted: #646d79;
+  --line: #e2e5e8;
+  --control: #d4d9df;
+  --hover: #eceff1;
+  --primary: #98233e;
+  --primary-hover: #801831;
+  --accent: #92213b;
+  --wash: #f8e9ed;
+  --good: #196b4b;
+  --good-bg: #e8f6ef;
+  --fault: #ad2536;
+  --quiet-blue: #305d91;
+  --blue-bg: #edf4fc;
+  --display: 'Barlow Semi Condensed', sans-serif;
+  --radius: 8px;
+  --pad: clamp(22px, 3.1vw, 54px);
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    14px/1.5 'Nunito Sans Variable',
+    sans-serif;
+  min-height: 100dvh;
+}
+.workspace.shell[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #212429;
+  --paper: #191b1f;
+  --rail: #15171b;
+  --ink: #f3f4f6;
+  --secondary: #d6d9e0;
+  --muted: #a7aeba;
+  --line: #32363d;
+  --control: #444b54;
+  --hover: #2b3037;
+  --primary: #ae3452;
+  --primary-hover: #bf4161;
+  --accent: #ffadc0;
+  --wash: #40242d;
+  --good: #92dfb7;
+  --good-bg: #19382d;
+  --fault: #ffafaa;
+  --quiet-blue: #a5cbfd;
+  --blue-bg: #203044;
+}
+.shell :is(h1, h2, h3) {
+  margin: 0;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1.3;
+  font-weight: 740;
+}
+.shell h1 {
+  font: 600 29px/1.2 var(--display);
+  letter-spacing: -0.01em;
+}
+.shell h2 {
+  font-size: 19px;
+}
+.shell h3 {
+  font-size: 15px;
+}
+.shell a,
+.shell button {
+  transition:
+    color 0.14s,
+    background-color 0.14s,
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+.shell button:disabled {
+  cursor: not-allowed;
+  opacity: 0.54;
+}
+.shell :where(button, input:not([type='checkbox'], [type='radio']), textarea, select) {
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.shell :where(button, input:not([type='checkbox'], [type='radio']), textarea, select) {
+  border-color: var(--control);
+}
+.shell button {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  gap: 8px;
+}
+.shell button:where(:not(.project, .work-link, .icon, .subtle, .rail-group)) {
+  min-height: 38px;
+  padding: 8px 14px;
+}
+.shell button:where(:not(.primary, .icon, .subtle, .project, .work-link, [aria-pressed])):hover:enabled {
+  background: var(--bg);
+  border-color: var(--muted);
+}
+.shell button.primary {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 1px 2px #4013261a;
+  justify-content: center;
+}
+.shell button.primary:hover:enabled {
+  background: var(--primary-hover);
+}
+.shell button.icon,
+.shell button.subtle {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  min-height: 36px;
+  padding: 8px;
+  justify-content: center;
+}
+.shell button.icon {
+  width: 36px;
+  flex: none;
+}
+.shell button.icon:hover:enabled,
+.shell button.subtle:hover:enabled {
+  background: var(--hover);
+  color: var(--ink);
+}
+.shell button svg {
+  stroke-width: 1.85;
+  width: 17px;
+  height: 17px;
+}
+.shell :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.shell :where(input:not([type='checkbox'], [type='radio']), textarea, select) {
+  color: var(--ink);
+  font-size: 14px;
+  background-color: var(--paper);
+}
+.shell input[type='checkbox'],
+.shell input[type='radio'] {
+  accent-color: var(--primary);
+}
+.shell :is(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.shell .panel,
+.shell .metrics {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: clamp(16px, 2vw, 26px);
+  min-width: 0;
+}
+.shell main > .panel + .panel {
+  margin-top: 18px;
+}
+.shell .panel > p:last-child {
+  margin-bottom: 0;
+}
+.shell summary {
+  font-weight: 620;
+  font-size: 14px;
+}
+.shell .kicker {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 650;
+  margin: 0 0 6px;
+}
+.shell dialog:not(.sheet, .inspector-dialog) {
+  border-radius: 14px;
+  box-shadow: 0 24px 76px #10131a30;
+  overscroll-behavior: contain;
+}
+.shell dialog::backdrop {
+  background: #161a2459;
+  backdrop-filter: blur(2px);
+}
+.shell dialog .actions {
+  flex-wrap: wrap;
+}
+.shell .choices {
+  background: var(--bg);
+  border: 0;
+  border-radius: 10px;
+}
+.shell .choices button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #1319261f;
+}
+.shell .badge {
+  background: var(--bg);
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 660;
+  padding: 2px 9px;
+  border-radius: 6px;
+}
+.shell [data-state='Review'],
+.shell [data-state='Blocked'],
+.shell .run-findings {
+  color: var(--accent);
+  background: var(--wash);
+}
+.shell [data-state='Accepted'],
+.shell .run-no-findings {
+  color: var(--good);
+  background: var(--good-bg);
+  border: 0;
+}
+.shell [data-state='Running'],
+.shell [data-state='Remote'],
+.shell .run-running {
+  color: var(--quiet-blue);
+  background: var(--blue-bg);
+}
+@media (max-width: 680px) {
+  .workspace.shell {
+    --pad: 16px;
+  }
+  .shell h1 {
+    font-size: 26px;
+  }
+  .shell button:where(:not(.project, .work-link, .rail-group)),
+  .shell button.subtle,
+  .shell button.icon {
+    min-height: 42px;
+  }
+  .shell button.icon {
+    width: 40px;
+  }
+  .shell .choices button {
+    white-space: normal;
+    padding: 6px;
+    font-size: 13px;
+  }
+  .shell dialog:not(.sheet, .inspector-dialog) {
+    padding: 18px;
+  }
+  .shell dialog:has(.tool-picker) {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

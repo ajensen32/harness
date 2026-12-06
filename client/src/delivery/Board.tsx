@@ -1,4 +1,4 @@
-import { WorkspaceInspector } from './inspector/WorkspaceInspector'
+import { Sheet, useNarrow } from '../layout/Sheet'
 import { defaultPolicy } from './Authority'
 import './Decisions.css'
 import { PreviewCapture } from './Screenshots'
@@ -6,8 +6,18 @@ import { QuestionForm } from './QuestionForm'
 import { Transcript } from './Transcript'
 import { Workflow } from './Workflow'
 import { streamChat, type LiveTurn } from './api'
-import { useEffect, useState, useRef } from 'react'
-import { ChevronRight, ListChecks, MessagesSquare, Plus, RefreshCw, Inbox } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState, useRef } from 'react'
+import {
+  ChevronRight,
+  ListChecks,
+  MessagesSquare,
+  Plus,
+  RefreshCw,
+  Inbox,
+  Settings2,
+  PanelRight,
+  Bot
+} from 'lucide-react'
 import { projectName } from '../projects/api'
 import { api, type BoardData, type Submit, useInventory } from './api'
 import { WorkerStats } from './WorkerStats'
@@ -16,6 +26,10 @@ import { Task } from './Task'
 import { Composer } from './Composer'
 import { ContextEditor } from './ContextEditor'
 import { Dialog } from '../Dialog'
+
+const WorkspaceInspector = lazy(() =>
+  import('./inspector/WorkspaceInspector').then(({ WorkspaceInspector }) => ({ default: WorkspaceInspector }))
+)
 
 export function Board({
   focusPlan,
@@ -47,6 +61,16 @@ export function Board({
   const [manual, create] = useState(false)
   const runtime = useInventory(id)
   const [flowOpen, toggleFlow] = useState(false)
+  const narrow = useNarrow('(max-width: 1140px)')
+  const [hiddenFlow, hideFlow] = useState(() => localStorage.getItem('workflow-pane') === 'closed')
+  useEffect(() => toggleFlow(false), [narrow, visible])
+  const flipWorkflow = () => {
+    if (narrow) toggleFlow(!flowOpen)
+    else {
+      localStorage.setItem('workflow-pane', hiddenFlow ? 'open' : 'closed')
+      hideFlow(!hiddenFlow)
+    }
+  }
   const [inspector, inspect] = useState<string>()
   useEffect(() => {
     if (visible && focusPlan) inspect(focusPlan)
@@ -236,20 +260,82 @@ export function Board({
     { name: 'Work plan', icon: ListChecks, count: board.items.length },
     { name: 'Inbox', icon: Inbox, count: inbox.length + questions.length }
   ]
+  const workflow = (
+    <>
+      {' '}
+      <Workflow
+        onInspect={(id) => {
+          toggleFlow(false)
+          inspect(id)
+        }}
+        board={board}
+        turn={turn}
+        plan={() => {
+          toggleFlow(false)
+          show('Work plan')
+        }}
+      />
+      <div className="context">
+        <h2>Project context</h2>
+        <p className="goal">{project.goal}</p>
+        <p className="path">
+          {project.localPath ||
+            (project.localOnly ? 'Idea · link a repository to implement' : 'GitHub · ' + project.repository)}
+        </p>
+        {!project.localOnly && (
+          <a href={'https://github.com/' + project.repository} target="_blank" rel="noreferrer">
+            View on GitHub <ChevronRight size={15} />
+          </a>
+        )}
+        {context.repositories.map((r) => (
+          <p className="path" key={r.repository}>
+            {r.role} · {r.repository}/{r.folder}
+          </p>
+        ))}
+        {context.knowledge && (
+          <details>
+            <summary>Knowledge</summary>
+            <p>{context.knowledge}</p>
+          </details>
+        )}
+        <h3>Decisions · {board.decisions.length}</h3>
+        {board.decisions.length ? (
+          <ol>
+            {board.decisions.map((d, i) => (
+              <li key={i}>{d}</li>
+            ))}
+          </ol>
+        ) : (
+          <p className="small">Save decisions here to carry them into future plans.</p>
+        )}
+      </div>
+    </>
+  )
   return (
     <div className="board">
       <div className="row project-title">
         <h1>{board.context?.name || projectName(project)}</h1>
         <div className="actions">
           <button aria-label="Project visibility" onClick={() => inspect('')}>
-            <ListChecks size={16} /> Workflow &amp; plans
+            <ListChecks size={16} /> Plans &amp; files
           </button>
-          <button disabled={!!busy} onClick={() => edit(true)}>
-            Project settings
+          <button
+            className="icon"
+            title="Project settings"
+            aria-label="Project settings"
+            disabled={!!busy}
+            onClick={() => edit(true)}
+          >
+            <Settings2 />
           </button>
-          <button onClick={() => location.reload()} disabled={!!busy}>
+          <button
+            className="icon"
+            title="Refresh"
+            aria-label="Refresh"
+            onClick={() => location.reload()}
+            disabled={!!busy}
+          >
             <RefreshCw size={14} />
-            Refresh
           </button>
         </div>
       </div>
@@ -262,72 +348,42 @@ export function Board({
             <span>{t.count}</span>
           </button>
         ))}
-        <button className="flow-toggle" aria-expanded={flowOpen} onClick={() => toggleFlow(!flowOpen)}>
-          Workflow{turn ? ' •' : ''}
+        <button
+          className="flow-toggle"
+          aria-label="Workflow"
+          title="Toggle workflow"
+          aria-expanded={narrow ? flowOpen : !hiddenFlow}
+          onClick={flipWorkflow}
+        >
+          <PanelRight />
+          <span>Workflow</span>
+          {turn && <i className="turn-dot" />}
         </button>
       </nav>
-      <div className="board-layout">
-        <aside className={flowOpen ? 'expanded' : ''}>
-          <Workflow
-            onInspect={inspect}
-            board={board}
-            turn={turn}
-            plan={() => {
-              toggleFlow(false)
-              show('Work plan')
-            }}
-          />
-          <div className="context">
-            <h2>Project context</h2>
-            <p className="goal">{project.goal}</p>
-            <p className="path">
-              {project.localPath ||
-                (project.localOnly
-                  ? 'Idea · link a repository to implement'
-                  : 'GitHub · ' + project.repository)}
-            </p>
-            {!project.localOnly && (
-              <a href={'https://github.com/' + project.repository} target="_blank" rel="noreferrer">
-                View on GitHub <ChevronRight size={15} />
-              </a>
-            )}
-            {context.repositories.map((r) => (
-              <p className="path" key={r.repository}>
-                {r.role} · {r.repository}/{r.folder}
-              </p>
-            ))}
-            {context.knowledge && (
-              <details>
-                <summary>Knowledge</summary>
-                <p>{context.knowledge}</p>
-              </details>
-            )}
-            <h3>Decisions · {board.decisions.length}</h3>
-            {board.decisions.length ? (
-              <ol>
-                {board.decisions.map((d, i) => (
-                  <li key={i}>{d}</li>
-                ))}
-              </ol>
-            ) : (
-              <p className="small">Save decisions here to carry them into future plans.</p>
-            )}
-          </div>
-        </aside>
+      <div className={'board-layout' + (narrow || hiddenFlow ? ' single-column' : '')}>
+        {!narrow && !hiddenFlow && <aside className="flow-pane">{workflow}</aside>}
+        {narrow && flowOpen && visible && (
+          <Sheet title="Project workflow" side="right" close={() => toggleFlow(false)}>
+            {workflow}
+          </Sheet>
+        )}
+
         <section className={tab === 'Discussion' ? 'panel conversation' : 'panel'}>
           {(active || busy === 'chat' || busy === 'inspect') && <Permissions projectId={id} />}
           {error && <p role="alert">{error}</p>}
           {busy && busy !== 'chat' && <p role="status">Updating the workspace…</p>}
           <div hidden={tab !== 'Discussion'} className="discussion">
             <div className="chat-heading">
-              <strong>GitHub Copilot</strong>
+              <strong>
+                <Bot /> GitHub Copilot
+              </strong>
               <PreviewCapture {...{ submit, locked }} />
               <button className="subtle" disabled={!!busy} onClick={runtime.reload}>
                 <RefreshCw />
-                {runtime.data?.login || 'Check sign-in'}
+                {runtime.data?.login || (runtime.error ? 'Check sign-in' : 'Connecting…')}
               </button>
             </div>
-            {(runtime.error || runtime.data?.notice || !runtime.data) && (
+            {(runtime.error || runtime.data?.notice) && (
               <p className="small">{runtime.error || runtime.data?.notice || 'Checking Copilot…'}</p>
             )}
             <Transcript
@@ -384,6 +440,7 @@ export function Board({
                   </div>
                 ))}
             <Composer
+              loadingModels={!runtime.data && !runtime.error}
               projectId={id}
               account={account}
               canSteer={!!turn?.id && !steering}
@@ -507,16 +564,18 @@ export function Board({
         </section>
       </div>
       {visible && inspector !== undefined && (
-        <WorkspaceInspector
-          state={state}
-          onClose={() => {
-            inspect(undefined)
-            if (focusPlan) location.hash = id
-          }}
-          initialId={inspector || undefined}
-          submit={submit}
-          locked={locked}
-        />
+        <Suspense fallback={<p role="status">Opening plans and files…</p>}>
+          <WorkspaceInspector
+            state={state}
+            onClose={() => {
+              inspect(undefined)
+              if (focusPlan) location.hash = id
+            }}
+            initialId={inspector || undefined}
+            submit={submit}
+            locked={locked}
+          />
+        </Suspense>
       )}
       {visible && editing && (
         <ContextEditor

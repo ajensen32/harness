@@ -41,9 +41,18 @@ export function Runtime({ projectId, projects = [] }: { projectId: string; proje
           Refresh
         </button>
       </div>
-      <section className="panel">
-        <div className="kicker">GitHub Copilot · SDK v2</div>
-        <h2>{data?.login || 'Account & runtime'}</h2>
+      <section className="panel runtime-account">
+        <div className="row account-heading">
+          <div>
+            <div className="kicker">GitHub Copilot</div>
+            <h2>{data?.login || 'Account & runtime'}</h2>
+          </div>
+          {data && (
+            <span className="connection" data-connected={data.copilot}>
+              {data.copilot ? 'Signed in' : 'Sign-in needed'}
+            </span>
+          )}
+        </div>
         {error && <p role="alert">{error}</p>}
         {!data && !error && (
           <div className="loading-panel" role="status">
@@ -52,51 +61,64 @@ export function Runtime({ projectId, projects = [] }: { projectId: string; proje
         )}
         {data && (
           <>
-            <p>
-              {data.native ? 'Desktop host' : 'Container · desktop login unavailable'} ·{' '}
-              {data.copilot ? 'Signed in' : 'Sign-in needed'}
-            </p>
             {data.notice && <p>{data.notice}</p>}
-            <p>To connect or switch accounts, run the Copilot login command on this computer and refresh.</p>
-            {data.native && (
-              <button className="primary" onClick={login} disabled={signing}>
-                {signing ? 'Waiting for GitHub…' : 'Sign in with GitHub'}
+            <div className="runtime-line">
+              <div>
+                <strong>{data.native ? 'Desktop host' : 'Container'}</strong>
+                <p className="small">
+                  {data.native
+                    ? 'Manage the Copilot account on this computer.'
+                    : 'Desktop login is unavailable in the container.'}
+                </p>
+              </div>
+              {data.native && (
+                <button className={data.copilot ? '' : 'primary'} onClick={login} disabled={signing}>
+                  {signing ? 'Waiting for GitHub…' : data.copilot ? 'Switch account' : 'Sign in with GitHub'}
+                </button>
+              )}
+            </div>
+            <div className="runtime-line">
+              <div>
+                <strong>Local runtime</strong>
+                <span role="status" aria-label="Runtime check">
+                  {status}
+                </span>
+                <p className="small">
+                  Checks the local connection. GitHub checks cloud access when you submit a task.
+                </p>
+              </div>
+              <button onClick={check} disabled={status === 'Checking…'}>
+                Check runtime
               </button>
-            )}
+            </div>
             <details>
               <summary>Terminal sign-in</summary>
               <pre>copilot login</pre>
             </details>
-            <div className="row">
-              <span role="status" aria-label="Runtime check">
-                {status}
-              </span>
-              <button onClick={check}>Check runtime</button>
-            </div>
-            <p className="small">
-              The check verifies transport only. GitHub checks cloud eligibility when a task is submitted.
-            </p>
-            {(
-              [
-                ['Models', data.models.map((m) => m.name + ' · ' + m.id + (m.vision ? ' · vision' : ''))],
-                ['MCP servers', data.servers],
-                ['Tools', data.tools],
-                ['Skills', data.skills],
-                ['Plugins', data.plugins]
-              ] as const
-            ).map(([name, items]) => (
-              <details key={name}>
-                <summary>
-                  {name} · {items.length}
-                </summary>
-                {!items.length && <p>None reported by this runtime.</p>}
-                <ul>
-                  {items.map((t, i) => (
-                    <li key={i}>{t}</li>
-                  ))}
-                </ul>
-              </details>
-            ))}
+            <details className="runtime-list">
+              <summary>Models, skills and integrations</summary>
+              {(
+                [
+                  ['Models', data.models.map((m) => m.name + ' · ' + m.id + (m.vision ? ' · vision' : ''))],
+                  ['MCP servers', data.servers],
+                  ['Tools', data.tools],
+                  ['Skills', data.skills],
+                  ['Plugins', data.plugins]
+                ] as const
+              ).map(([name, items]) => (
+                <details key={name}>
+                  <summary>
+                    {name} · {items.length}
+                  </summary>
+                  {!items.length && <p>None reported by this runtime.</p>}
+                  <ul>
+                    {items.map((t, i) => (
+                      <li key={i}>{t}</li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+            </details>
             <p className="small">
               Only the selected project’s approved work specification goes to the cloud worker. Desktop
               connectors and credentials stay local.
@@ -107,7 +129,7 @@ export function Runtime({ projectId, projects = [] }: { projectId: string; proje
       {target && (data || error) && (
         <section className="panel runtime-tools">
           <label>
-            Project tools and MCP connections
+            Project for tools and MCP connections
             <select value={target.id} onChange={(e) => choose(e.target.value)}>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>

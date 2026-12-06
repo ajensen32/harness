@@ -1,0 +1,239 @@
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--rail);
+  gap: 4px;
+}
+.shell > .rail {
+  position: sticky;
+  top: 0;
+  padding: 0 14px 14px;
+  border-right: 1px solid var(--line);
+  height: 100dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.rail-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 74px;
+  justify-content: space-between;
+}
+.wordmark {
+  gap: 10px;
+  color: var(--ink);
+  padding-left: 8px;
+}
+.wordmark img {
+  width: 94px;
+}
+.wordmark span {
+  font-weight: 740;
+  font-size: 15px;
+  letter-spacing: -0.03em;
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
+}
+[data-theme='dark'] .wordmark img {
+  filter: brightness(0) invert(1);
+}
+.rail nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.rail nav a,
+.rail-group {
+  padding: 0 12px;
+  min-height: 40px;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 580;
+  color: var(--secondary);
+  border-radius: 8px;
+  min-width: 0;
+  position: relative;
+}
+.rail nav a:hover,
+.rail button:hover {
+  background: var(--hover);
+  color: var(--ink);
+  text-decoration: none;
+}
+.rail nav a[aria-current] {
+  background: var(--wash);
+  color: var(--accent);
+  font-weight: 740;
+}
+.rail nav svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  stroke-width: 1.8;
+}
+.rail nav span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail nav b,
+.count {
+  margin-left: auto;
+  border-radius: 6px;
+  font-weight: 680;
+  font-size: 12px;
+  line-height: 21px;
+  min-width: 22px;
+  text-align: center;
+  padding: 0 6px;
+  background: var(--hover);
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.rail nav b {
+  background: var(--wash);
+  color: var(--accent);
+}
+.rail .rail-group {
+  margin-top: 20px;
+  justify-content: space-between;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.rail-group svg {
+  width: 15px;
+}
+.rail-group[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+.rail .rail-projects {
+  overflow-y: auto;
+  min-height: 40px;
+  scrollbar-width: thin;
+  padding: 3px 0;
+}
+.rail .rail-projects a {
+  font-size: 13.5px;
+  min-height: 37px;
+  font-weight: 530;
+}
+.rail .rail-projects a svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.rail .rail-projects a[aria-current] svg {
+  color: var(--accent);
+}
+.rail .rail-end {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.rail nav a:focus-visible {
+  outline-offset: -2px;
+}
+.shell .hamburger {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+}
+.sheet-left .rail {
+  padding-top: 4px;
+  height: calc(100dvh - 90px);
+  overflow-y: auto;
+}
+.sheet-left .rail nav a {
+  min-height: 44px;
+}
+.sheet-left .rail-end {
+  margin-top: auto;
+}
+@media (min-width: 881px) {
+  .shell[data-rail='compact'] {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+  [data-rail='compact'] > .rail {
+    padding-inline: 10px;
+    align-items: center;
+  }
+  [data-rail='compact'] .rail nav {
+    width: 100%;
+  }
+  [data-rail='compact'] .rail nav a {
+    justify-content: center;
+    min-height: 44px;
+  }
+  [data-rail='compact'] .rail nav a span {
+    display: none;
+  }
+  [data-rail='compact'] .rail nav b {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 6px;
+    height: 6px;
+    font-size: 0;
+    background: var(--accent);
+    padding: 0;
+  }
+  [data-rail='compact'] .project-expand {
+    margin-top: 16px;
+  }
+}
+.shell .surface .top-bar {
+  display: flex;
+  align-items: center;
+  height: 60px;
+  padding: 0 var(--pad);
+  font-size: 14px;
+  gap: 12px;
+  background: var(--paper);
+  color: var(--muted);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.top-bar a {
+  color: var(--muted);
+  font-size: 14px;
+}
+.crumb-divider {
+  opacity: 0.6;
+}
+.location {
+  color: var(--ink);
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-weight: 660;
+}
+.runtime {
+  margin-left: auto;
+}
+@media (max-width: 880px) {
+  .shell .surface .top-bar {
+    padding-left: 62px;
+  }
+}
+@media (max-width: 560px) {
+  .shell .surface .top-bar {
+    gap: 4px;
+    padding-left: 58px;
+    padding-right: 10px;
+  }
+  .top-bar .crumb-divider,
+  .top-bar a,
+  .runtime span {
+    display: none;
+  }
+  .top-bar .location {
+    font-size: 17px;
+    letter-spacing: -0.02em;
+  }
+}

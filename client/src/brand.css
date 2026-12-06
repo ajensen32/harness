@@ -1,157 +1,4 @@
-/* Desktop shell and product typography */
-.shell {
-  --display: 'Barlow Semi Condensed', sans-serif;
-  font-family: 'Nunito Sans Variable', sans-serif;
-}
-.shell h1,
-.shell h2,
-.shell h3,
-.summary-grid strong,
-.shell .rail nav[aria-label='Workspace'] a {
-  font-family: var(--display);
-  font-weight: 500;
-  letter-spacing: 0;
-}
-.shell h1 {
-  font-size: 34px;
-  line-height: 1.15;
-}
-.shell h2 {
-  font-size: 24px;
-}
-.shell h3 {
-  font-size: 18px;
-}
-.shell .rail nav[aria-label='Workspace'] a {
-  font-size: 17px;
-}
-.shell .rail nav a[aria-current] {
-  box-shadow: inset 3px 0 var(--primary);
-}
-.shell .summary-grid strong {
-  font-size: 34px;
-  line-height: 1.15;
-}
-.shell .summary-grid span {
-  font-size: 14px;
-}
-.summary-grid > div + div {
-  border-left: 0;
-}
-.shell .panel,
-.shell .list,
-.shell .context,
-.shell .metrics,
-.shell .repo,
-.shell .welcome {
-  border-radius: 4px;
-  box-shadow: none;
-}
-.shell .welcome {
-  display: block;
-  background: var(--paper);
-  border-left: 4px solid var(--primary);
-  padding: 32px;
-}
-.shell .welcome p {
-  max-width: 68ch;
-}
-.shell .project-title {
-  padding: 21px 0 16px;
-}
-.project-title .actions,
-.composer .actions {
-  margin: 0;
-}
-.project-title button {
-  padding: 7px 11px;
-}
-.shell .board nav {
-  display: flex;
-  gap: 18px;
-  margin: 0;
-  border-bottom: 1px solid var(--line);
-}
-.shell .board nav button {
-  font-size: 14px;
-  gap: 8px;
-  padding: 10px 2px;
-  border: 0;
-  border-radius: 0;
-  border-bottom: 3px solid transparent;
-  color: var(--muted);
-  background: transparent;
-}
-.shell .board nav button[aria-pressed='true'] {
-  color: var(--accent);
-  border-bottom-color: var(--primary);
-  font-weight: 750;
-}
-.board nav button span {
-  font-variant-numeric: tabular-nums;
-}
-.board nav .flow-toggle {
-  display: none;
-}
-.shell main:has(.board) {
-  width: min(96%, 1580px);
-  padding-bottom: 14px;
-}
-.board-layout {
-  margin-top: 15px;
-}
-.board-layout aside {
-  display: grid;
-  gap: 14px;
-  max-height: calc(100dvh - 198px);
-  overflow: auto;
-  min-width: 0;
-}
-.board-layout .context,
-.workflow {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  padding: 17px;
-  border-radius: 4px;
-  overflow-wrap: anywhere;
-}
-.board-layout aside h2 {
-  font-size: 20px;
-}
-.context .goal {
-  font-size: 13px;
-  color: var(--ink);
-}
-.context h3,
-.workflow h3 {
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  margin: 16px 0 8px;
-}
-.chat-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--line);
-  padding: 3px 0 6px;
-}
-.chat-heading strong {
-  font: 500 19px var(--display);
-}
-.board-layout .conversation {
-  padding: 10px 22px 8px;
-}
-.discussion:not([hidden]) {
-  display: flex;
-  flex-direction: column;
-  height: max(470px, calc(100dvh - 222px));
-}
-.discussion .small {
-  margin: 5px 0;
-}
-.discussion .policy {
-  font-size: 11px;
-}
+/* Conversation content, workflow history and repository selection. */
 .transcript {
   position: relative;
   min-height: 0;
@@ -233,9 +80,7 @@
 .composer .controls .stop {
   padding: 6px 10px;
 }
-.composer .controls .send {
-  border-radius: 4px;
-}
+
 .composer textarea:focus-visible {
   outline: none;
 }
@@ -444,104 +289,6 @@
 .choices button {
   white-space: nowrap;
 }
-@media (max-width: 1100px) {
-  .wordmark img {
-    width: 88px;
-  }
-  .wordmark span {
-    font-size: 16px;
-  }
-}
-@media (max-width: 1040px) {
-  .board nav .flow-toggle {
-    display: flex;
-    margin-left: auto;
-  }
-  .board-layout aside:not(.expanded) {
-    display: none;
-  }
-  .board-layout aside.expanded {
-    max-height: 48dvh;
-    overflow: auto;
-  }
-  .shell .board-layout {
-    display: flex;
-  }
-  .shell .board nav {
-    gap: 13px;
-  }
-  .shell .board nav button {
-    font-size: 13px;
-  }
-  .board-layout .conversation {
-    padding: 10px 14px 5px;
-  }
-  .shell main:has(.board) {
-    width: 94%;
-  }
-}
-@media (max-width: 680px) {
-  .shell h1 {
-    font-size: 24px;
-  }
-  .shell .project-title {
-    gap: 7px;
-    padding: 12px 0 5px;
-  }
-  .shell .board nav {
-    gap: 10px;
-    flex-wrap: nowrap;
-  }
-  .shell .board nav button {
-    font-size: 12px;
-    gap: 3px;
-    padding: 8px 0;
-  }
-  .shell .project-title button {
-    font-size: 12px;
-    padding: 5px 7px;
-  }
-  .shell .board-layout {
-    margin-top: 9px;
-  }
-  .discussion:not([hidden]) {
-    height: max(476px, calc(100dvh - 225px));
-  }
-  .composer textarea {
-    min-height: 48px;
-  }
-  .composer .controls select {
-    max-width: 140px;
-  }
-  .summary-grid > div:nth-child(3) {
-    border-left: 1px solid var(--line);
-  }
-  .shell .summary-grid {
-    gap: 0;
-  }
-  .choices button {
-    padding: 8px 5px;
-    font-size: 12px;
-  }
-  .choices svg {
-    display: none;
-  }
-  .board nav button span {
-    font-size: 10px;
-  }
-  .byline {
-    flex-wrap: wrap;
-  }
-}
-@media (max-width: 370px) {
-  .board nav button span {
-    display: none;
-  }
-  .shell .board nav {
-    gap: 6px;
-  }
-}
-
 .turn-dot {
   width: 7px;
   height: 7px;
@@ -550,39 +297,8 @@
   border-radius: 50%;
   margin-left: auto;
 }
-@media (min-width: 1041px) and (max-height: 820px) {
-  .shell .project-title {
-    padding: 12px 0 6px;
-  }
-  .shell .project-title h1 {
-    font-size: 28px;
-  }
-  .board-layout {
-    margin-top: 10px;
-  }
-  .discussion:not([hidden]) {
-    height: max(440px, calc(100dvh - 190px));
-  }
-  .conversation .composer textarea {
-    min-height: 48px;
-  }
-  .shell .board nav button {
-    padding: 8px 1px;
-  }
-  .conversation .policy {
-    margin: 0;
-  }
-  .conversation .chat-heading {
-    padding: 0;
-  }
-  .board-layout aside {
-    max-height: calc(100dvh - 168px);
-  }
-}
-
 .question-form fieldset {
-  padding: 14px 16px;
-  border-radius: 5px;
+  min-width: 0;
 }
 .question-form legend {
   font-weight: 750;
@@ -604,7 +320,6 @@
   gap: 8px;
   margin: 0;
   padding: 9px 12px;
-  border-radius: 4px;
   border: 1px solid var(--line);
   cursor: pointer;
 }

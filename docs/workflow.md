@@ -8,13 +8,19 @@
 6. Approve one eligible cloud task. Review the repository, model and account before confirming. The default branch and commit are resolved at approval. A changed base blocks submission. A paid task can create a draft PR. Signing out or pausing the host does not cancel a remote task.
 7. Review evidence and independent findings. A GitHub workflow may require human approval. Use Refresh evidence after checks finish, or after a reviewed prerequisite merges. A missing check remains incomplete. Draft delivery ends with acceptance. Merge requires a separate policy grant. Deployment is unavailable. Record active minutes when accepting, revising or cancelling a task.
 
+## Moving around the workspace
+
+Home shows the last project opened in this browser. Choose Resume to return to it. Select a total to open the corresponding Inbox, filtered Activity list or Analytics view. The sidebar can collapse to icons. On phones use Menu to switch projects. Settings stays below the project list.
+
+Use **Plans & files** to open the project inspector. The **Workflow** control beside the project tabs shows or hides the trace and project context. On smaller screens it opens a separate panel. Escape closes the panel and returns focus to the control. Switching panels keeps unsent text in memory. Reloading the page clears unsent text. Theme, sidebar size, desktop Workflow visibility and the most recent project identifier are saved in this browser.
+
 ## Attention per accepted change
 
 Open Analytics to see the total recorded human minutes divided by accepted tasks. Include active intake, planning, questions, review and rework. Count shared minutes once. The numerator covers all closed attempts, including cancelled and superseded work. Open the corresponding task on Work plan to fill in missing time or correct a value. The dashboard withholds the average until every closed task is timed and at least one was accepted. Unfinished tasks stay out of the calculation.
 
 ## Live chat
 
-Your message appears in Discussion immediately. Watch Workflow beside it or open the Workflow tab on narrow screens. Use Add context or Enter during a local turn to send a text correction. Changes to an already dispatched cloud task need a separate revision. The side panel uses the last observed GitHub task state. Follow the task link for GitHub’s detailed logs. You can switch projects while a local response streams. A refresh closes the stream. The host continues an Auto turn and the workspace polls for the saved response.
+Your message appears in Discussion immediately. Watch Workflow beside it or use the panel icon on narrow screens. Use Add context or Enter during a local turn to send a text correction. Changes to an already dispatched cloud task need a separate revision. The side panel uses the last observed GitHub task state. Follow the task link for GitHub’s detailed logs. You can switch projects while a local response streams. A refresh closes the stream. The host continues an Auto turn and the workspace polls for the saved response.
 
 Expand View steps under a saved reply for timing and tool outcomes. Plans stay in the conversation with a Review work plan link. History remains readable after reload. Save a decision when a detail must persist beyond the recent messages sent to the model. If the connection breaks, check the saved transcript before retrying. A local stop cannot recall a request already received by the provider.
 
@@ -40,13 +46,13 @@ Click the image in Discussion or Work plan for a full-size view, or use Download
 
 The Autonomy switch is off by default. In Project settings choose Compare recommendations without acting for Shadow. When the switch is on, the Developer Proxy handles allowed questions and reviews plans. Start with Plans and a small call limit. Draft permits paid cloud work. Merge allows reviewed integration. Set an expiry and enable independent review before expecting automatic acceptance. Pause stops new worker steps. Switching off revokes queued proxy approvals. Already-started jobs may continue in GitHub.
 
-The global Inbox lists outstanding questions, tasks, interruptions and background findings. Answer there or in the project. Change proxy answer reopens an automatically answered question before planning. Once a plan exists, request a revision on the affected task.
+In the global Inbox, Needs you lists active questions, interrupted requests and tasks to review. Use Deferred to return to postponed questions, Handled to check saved answers and Improvements for background findings and workflow suggestions. Existing Improvements links still work. Answer there or in the project. Change proxy answer reopens an automatically answered question before planning. Once a plan exists, request a revision on the affected task.
 
 ## Tools and background agents
 
 Settings lists local models, skills, plugins and compatible user and workspace MCP sources. Use Configure tools in chat to adjust eligible reads per project and account. A new MCP definition starts only after selection. Test connects and lists advertised tools. Its read-only entries can be turned off individually. Review local programs and sign in through the provider where needed. Web fetch accepts exact HTTPS links in the brief or project knowledge. Local changes and arbitrary shell commands stay outside research sessions.
 
-In Agents, select a completed request and Run review or opt into future completed requests. A failed review needs an explicit retry. Findings link to the Inbox. Confirm a target in the same account before Apply fix. A workflow defect usually belongs in the Harness project. Inspect the resulting plan and repeat the original failing scenario and a passing control.
+In Agents, select a completed request and choose Run review. Open Review settings to select the model or enable automatic reviews for future completed requests. A failed review needs an explicit retry. Findings link to the Inbox. Confirm a target in the same account before Apply fix. A workflow defect usually belongs in the Harness project. Inspect the resulting plan and repeat the original failing scenario and a passing control.
 
 While a review runs, Agents shows the saved queue time, elapsed time and observed Copilot activity. When output starts streaming, the counter measures received characters. A dropped viewing connection does not cancel the worker. Reopening Agents restores the current progress or the saved result.
 

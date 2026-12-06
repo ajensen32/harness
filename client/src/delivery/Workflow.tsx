@@ -65,7 +65,8 @@ export function Workflow({
   onInspect?: (id: string) => void
 }) {
   const latest = board.history.findLast((m) => m.steps?.length)
-  const tasks = board.items
+  const tasks = board.items.filter((item) => !['Cancelled', 'Superseded'].includes(item.state))
+  const accepted = tasks.filter((item) => item.state === 'Accepted').length
   const [seconds, tick] = useState(0)
   const start = turn?.messages[0]?.at
   useEffect(() => {
@@ -95,7 +96,13 @@ export function Workflow({
       )}
       {!!tasks.length && (
         <>
-          <h3>Delivery · {tasks.length}</h3>
+          <h3>Delivery</h3>
+          <div className="flow-progress">
+            <progress aria-label="Tasks accepted" max={tasks.length} value={accepted} />
+            <span>
+              {accepted} of {tasks.length} accepted
+            </span>
+          </div>
           {tasks.map((t) => (
             <button key={t.id} className="work-link" onClick={() => (onInspect ? onInspect(t.id) : plan())}>
               {t.pullNumber ? <GitPullRequest /> : <CircleDot />}

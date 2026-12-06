@@ -1,0 +1,43 @@
+body:has(dialog.sheet[open]) {
+  overflow: hidden;
+}
+.shell dialog.sheet {
+  position: fixed;
+  inset: 0;
+  width: min(410px, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100%;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+  background: var(--paper);
+  margin: 0 0 0 auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 48px #10121b26;
+}
+.shell dialog.sheet-left {
+  margin: 0 auto 0 0;
+  width: min(316px, 92vw);
+  background: var(--rail);
+}
+.sheet-body {
+  min-height: 100%;
+  padding: 0 20px 24px;
+}
+.sheet-title {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 16px;
+}
+.sheet-left .sheet-title {
+  background: var(--rail);
+  margin-bottom: 8px;
+}

@@ -122,6 +122,9 @@ export function AgentsPage() {
               onChange={(e) => setRequestId(e.target.value)}
               disabled={!selected?.requests.length}
             >
+              {!selected?.requests.length && (
+                <option value="">{selected ? 'No completed requests' : 'Select a project'}</option>
+              )}
               {(selected?.requests || []).map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.title.slice(0, 90)} · {r.status}
@@ -145,39 +148,45 @@ export function AgentsPage() {
             <Play /> Run review
           </button>
         </div>
-        <div className="agent-options">
-          <label className="agent-check">
-            <input
-              type="checkbox"
-              checked={selected?.enabled || false}
-              disabled={!selected || busy}
-              onChange={(e) =>
-                selected &&
-                void mutate('settings', { projectId, enabled: e.target.checked, model: selected.model })
-              }
-            />
-            Review completed requests automatically
-          </label>
-          <div className="agent-model">
-            <label htmlFor="review-model">Model</label>
-            <input
-              id="review-model"
-              value={draft ?? selected?.model ?? 'claude-haiku-4.5'}
-              disabled={!selected || busy}
-              maxLength={100}
-              onChange={(e) => setDraft(e.target.value)}
-            />
-            <button
-              disabled={!selected || busy || !draft?.trim() || draft === selected.model}
-              onClick={() =>
-                selected &&
-                void mutate('settings', { projectId, enabled: selected.enabled, model: draft?.trim() })
-              }
-            >
-              Save model
-            </button>
+        <details className="review-preferences">
+          <summary>
+            Review settings · {selected?.model || 'No model'} · Automatic reviews{' '}
+            {selected?.enabled ? 'on' : 'off'}
+          </summary>
+          <div className="agent-options">
+            <label className="agent-check">
+              <input
+                type="checkbox"
+                checked={selected?.enabled || false}
+                disabled={!selected || busy}
+                onChange={(e) =>
+                  selected &&
+                  void mutate('settings', { projectId, enabled: e.target.checked, model: selected.model })
+                }
+              />
+              Review completed requests automatically
+            </label>
+            <div className="agent-model">
+              <label htmlFor="review-model">Model</label>
+              <input
+                id="review-model"
+                value={draft ?? selected?.model ?? 'claude-haiku-4.5'}
+                disabled={!selected || busy}
+                maxLength={100}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <button
+                disabled={!selected || busy || !draft?.trim() || draft === selected.model}
+                onClick={() =>
+                  selected &&
+                  void mutate('settings', { projectId, enabled: selected.enabled, model: draft?.trim() })
+                }
+              >
+                Save model
+              </button>
+            </div>
           </div>
-        </div>
+        </details>
         {selected && !selected.requests.length && (
           <p className="small">Complete or cancel a request in this project to review it.</p>
         )}
@@ -185,7 +194,9 @@ export function AgentsPage() {
         {!projects.length && <p>No projects are available for background reviews.</p>}
       </section>
       <section className="panel agent-runs">
-        <h2>Runs</h2>
+        <h2>
+          Runs <span className="count">{runs.length}</span>
+        </h2>
         {streamError && <p role="status">Live updates disconnected. Reconnecting and checking saved runs…</p>}
         {!runs.length ? (
           <p>No reviews yet. Run one on a completed request or enable automatic reviews for a project.</p>

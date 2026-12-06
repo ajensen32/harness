@@ -1,0 +1,436 @@
+.shell main:has(> div:not([hidden]) > .board) {
+  width: min(100% - 2 * var(--pad), 1540px);
+  padding-bottom: 12px;
+}
+.project-title {
+  margin: 22px 0 10px;
+  gap: 12px;
+}
+.project-title .actions {
+  margin: 0;
+  flex: none;
+  gap: 4px;
+}
+.project-title h1 {
+  min-width: 0;
+}
+.board > nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+.shell .board > nav button {
+  border-radius: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  padding: 0 2px;
+  min-height: 46px;
+  gap: 7px;
+  position: relative;
+}
+.shell .board > nav button:hover {
+  color: var(--ink);
+  background: none;
+}
+.shell .board > nav button[aria-pressed='true'] {
+  color: var(--accent);
+  font-weight: 750;
+}
+.board > nav button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: currentColor;
+}
+.board > nav button[aria-pressed] span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  min-width: 21px;
+  padding: 2px 5px;
+  border-radius: 6px;
+}
+.shell .board > nav .flow-toggle {
+  margin-left: auto;
+  padding: 6px 10px;
+  min-height: 34px;
+  border-radius: 7px;
+}
+.shell .board > nav .flow-toggle[aria-expanded='true'] {
+  background: var(--bg);
+  color: var(--ink);
+}
+.shell .board > nav .flow-toggle:hover {
+  background: var(--hover);
+}
+.board-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 26%, 360px);
+  gap: clamp(20px, 2vw, 36px);
+  align-items: start;
+  --room: max(470px, 100dvh - 213px);
+}
+.board-layout.single-column {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1140px) {
+  .board-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board-layout > .flow-pane {
+    display: none;
+  }
+}
+.board-layout > .panel {
+  grid-area: 1/1;
+}
+.board-layout > .conversation {
+  padding: 0;
+  border: 0;
+}
+.single-column > .conversation {
+  width: min(100%, 900px);
+  margin: auto;
+}
+.flow-pane {
+  grid-area: 1/2;
+  min-width: 0;
+  overflow-y: auto;
+  max-height: var(--room);
+  background: var(--bg);
+  border-radius: 12px;
+  scrollbar-width: thin;
+}
+.flow-pane .workflow,
+.flow-pane .context {
+  padding: 20px;
+}
+.workflow {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.workflow h3,
+.context h3 {
+  margin-top: 20px;
+}
+.flow-pane .context,
+.sheet .context {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  font-size: 13px;
+}
+.sheet-right .context,
+.sheet-right .workflow {
+  padding: 20px 0;
+}
+.board :is(.workflow, .context) h2 {
+  font-size: 17px;
+}
+.flow-progress {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 10px 0;
+}
+.flow-progress progress {
+  flex: 1;
+  width: 0;
+  height: 7px;
+  accent-color: var(--good);
+}
+.workflow button.work-link {
+  background: none;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 10px 6px;
+}
+.workflow button.work-link:hover {
+  background: var(--hover);
+}
+.work-link small {
+  font-weight: 500;
+}
+.discussion:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  height: var(--room);
+}
+.discussion .transcript {
+  min-height: 160px;
+}
+.chat-heading,
+.chat-heading strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chat-heading {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.chat-heading strong {
+  margin-right: auto;
+  letter-spacing: -0.01em;
+}
+.chat-heading strong svg {
+  width: 21px;
+  height: 21px;
+  color: var(--accent);
+}
+.chat-heading button.subtle,
+.footnote button.subtle {
+  font-size: 12.5px;
+}
+.history .starter {
+  border: 0;
+  background: none;
+  align-items: center;
+}
+.history .starter h2 {
+  font-size: 22px;
+}
+.history .starter p {
+  color: var(--secondary);
+}
+.history article.mine p {
+  border-radius: 14px 14px 3px 14px;
+}
+.shell .markdown :is(h1, h2, h3, h4) {
+  font-family: inherit;
+  font-weight: 740;
+  margin: 16px 0 6px;
+  font-size: 17px;
+}
+.shell .markdown h1 {
+  font-size: 21px;
+}
+.shell .markdown h2 {
+  font-size: 19px;
+}
+.shell .composer {
+  border-radius: 15px;
+  border: 1px solid var(--control);
+  background: var(--paper);
+  padding: 10px;
+  box-shadow: 0 2px 6px #13192509;
+  margin-top: 8px;
+}
+.shell .composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--wash);
+}
+.shell .composer textarea {
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 60px;
+  max-height: 33dvh;
+}
+.composer .actions.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin: 2px 0 0;
+  gap: 5px;
+}
+.shell .controls > select {
+  padding: 6px 4px;
+  min-height: 34px;
+  font-size: 13px;
+  font-weight: 580;
+  color: var(--secondary);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.shell .controls > .send {
+  border-radius: 10px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 8px;
+}
+.shell .controls > .send svg {
+  width: 19px;
+  height: 19px;
+}
+.shell .controls > .send:disabled {
+  background: var(--hover);
+  border-color: transparent;
+  color: var(--muted);
+  opacity: 1;
+  box-shadow: none;
+}
+.discussion .footnote {
+  gap: 4px;
+  font-size: 12px;
+}
+.discussion .footnote span {
+  flex: 1;
+}
+@media (max-width: 680px) {
+  .project-title {
+    margin-top: 14px;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .project-title .actions {
+    margin-left: auto;
+    gap: 0;
+  }
+  .shell .project-title .actions button:first-child {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+  .board > nav {
+    gap: 14px;
+    margin-bottom: 8px;
+  }
+  .shell .board > nav button {
+    font-size: 13px;
+    white-space: nowrap;
+    padding: 0;
+  }
+  .board > nav button[aria-pressed] svg,
+  .board > nav .flow-toggle span {
+    display: none;
+  }
+  .shell .board > nav .flow-toggle {
+    min-width: 38px;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .discussion .history {
+    padding-right: 3px;
+  }
+  .chat-heading strong {
+    font-size: 13px;
+  }
+  .chat-heading button.subtle {
+    padding: 6px 4px;
+  }
+  .shell .composer textarea {
+    font-size: 16px;
+    min-height: 52px;
+  }
+  .shell .composer {
+    padding: 7px;
+  }
+  .shell .composer .controls > select {
+    min-height: 40px;
+    max-width: min(48%, 164px);
+  }
+  .shell .controls > .send {
+    min-width: 42px;
+    min-height: 42px;
+  }
+  .shell .controls > button.icon {
+    width: 37px;
+  }
+  .composer .actions.controls {
+    gap: 3px;
+  }
+  .discussion .footnote {
+    font-size: 11px;
+  }
+}
+@media (max-width: 440px) {
+  .board > nav button[aria-pressed] span {
+    display: none;
+  }
+  .board > nav {
+    gap: 12px;
+  }
+}
+
+.shell .discussion .policy {
+  margin: 4px 0 0;
+}
+.sheet-right .workflow .row:not(:has(.live-label)) {
+  display: none;
+}
+.sheet-right .workflow .row:has(.live-label) h2 {
+  display: none;
+}
+.sheet-right .workflow .row:has(.live-label) {
+  justify-content: flex-end;
+}
+.shell .task > summary {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.task .badge {
+  margin-left: 8px;
+  float: none;
+  vertical-align: middle;
+}
+.shell .question-form fieldset {
+  border-radius: 12px;
+  padding: 16px 18px 18px;
+}
+.shell .question-form legend {
+  font-size: 16px;
+  line-height: 1.45;
+}
+.shell .question-form .decision-context {
+  color: var(--secondary);
+}
+.question-form .answers label {
+  border-radius: 8px;
+  min-height: 42px;
+}
+.question-form .answers label:hover {
+  border-color: var(--accent);
+}
+.shell .question-form .actions {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.shell .question-form .actions button {
+  margin: 0;
+}
+.shell .jump {
+  border-radius: 20px;
+  box-shadow: 0 3px 8px #10172114;
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+@media (max-width: 560px) {
+  .project-title h1 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .project-title .actions {
+    width: 100%;
+    margin: 0;
+  }
+  .project-title .actions button:first-child {
+    margin-right: auto;
+  }
+  .project-title {
+    margin: 10px 0 2px;
+  }
+  .board-layout {
+    --room: max(460px, 100dvh - 188px);
+  }
+  .shell .question-form fieldset {
+    padding: 10px 12px 14px;
+  }
+  .question-form .answers label {
+    min-height: 44px;
+  }
+  .discussion .policy {
+    font-size: 11px;
+  }
+}

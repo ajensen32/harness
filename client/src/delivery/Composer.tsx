@@ -20,6 +20,7 @@ type Props = {
   account: string
   text: string
   write: (value: string) => void
+  loadingModels: boolean
   models: Model[]
   model: string
   choose: (value: string) => void
@@ -58,6 +59,7 @@ export function Composer({
   account,
   text,
   write,
+  loadingModels,
   models,
   model,
   choose,
@@ -245,7 +247,7 @@ export function Composer({
             </Dialog>
           )}
           <select
-            disabled={!!busy}
+            disabled={!!busy || !models.length}
             aria-label="Model"
             value={model}
             onChange={(e) => {
@@ -253,7 +255,9 @@ export function Composer({
               setEffort('')
             }}
           >
-            {!models.length && <option value="">No model available</option>}
+            {!models.length && (
+              <option value="">{loadingModels ? 'Loading models…' : 'No model available'}</option>
+            )}
             {models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}

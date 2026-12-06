@@ -4,6 +4,8 @@ The [workflow plan](workflow-plan.md) records the design agreed before implement
 
 ## Available to evaluate
 
+- A [responsive workspace](ui-proposal.md) with a collapsible sidebar, project resume link, filtered Inbox and Activity views, and a Workflow panel that can be opened separately on smaller displays.
+
 - One project conversation with automatic answers, research, clarification, plans, mid-turn steering and scoped revision requests. View the selected context and export a request as YAML or Markdown.
 - Shared forms in chat and Inbox, deferred decisions, explanations, verification, automatic continuation and a supervised default. Shadow records recommendations. Delegation checks decision categories, budgets, expiry and delivery authority.
 - Versioned implementation documents, a clickable workflow, per-request coverage, dependencies across planning batches and GitHub links. Cloud implementation uses one writer, one persisted task receipt, commit-specific evidence, independent review and optional verified integration.

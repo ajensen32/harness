@@ -1,4 +1,3 @@
-import { PendingDecisions } from './PendingDecisions'
 import { ArrowUpRight, ChartNoAxesCombined, CircleCheck, CircleDot, Inbox, Timer } from 'lucide-react'
 import type { Item } from '../delivery/api'
 
@@ -35,7 +34,13 @@ export function Overview({ page, projects }: { page: string; projects: Summary[]
     .flatMap((p) => p.tasks.map((t) => ({ p, t })))
     .sort((a, b) => (b.t.startedAt || '').localeCompare(a.t.startedAt || ''))
   const queue =
-    page === 'Inbox' ? records.filter(({ t }) => ['Draft', 'Review', 'Blocked'].includes(t.state)) : records
+    page === 'Inbox'
+      ? records.filter(({ t }) => ['Draft', 'Review', 'Blocked'].includes(t.state))
+      : page === 'Activity' && location.hash === '#Activity/running'
+        ? records.filter(({ t }) => ['Queued', 'Remote', 'Running'].includes(t.state))
+        : page === 'Activity' && location.hash === '#Activity/accepted'
+          ? records.filter(({ t }) => t.state === 'Accepted')
+          : records
   const stats = [
     { name: 'Needs attention', value: sum(needs), icon: Inbox },
     { name: 'In progress', value: sum(running), icon: CircleDot },
@@ -49,15 +54,30 @@ export function Overview({ page, projects }: { page: string; projects: Summary[]
   return (
     <>
       {['Home', 'Analytics'].includes(page) && (
-        <div className="summary-grid">
-          {stats.map((s) => (
-            <div key={s.name}>
+        <div className="summary-grid" aria-label="Workspace totals">
+          {stats.map((s, i) => (
+            <a key={s.name} href={['#Inbox', '#Activity/running', '#Activity/accepted', '#Analytics'][i]}>
               <s.icon size={17} />
-              <strong>{s.value}</strong>
               <span>{s.name}</span>
-            </div>
+              <strong>{s.value}</strong>
+            </a>
           ))}
         </div>
+      )}
+      {page === 'Activity' && (
+        <nav className="filters" aria-label="Activity filters">
+          {['All', 'Running', 'Accepted'].map((label) => (
+            <a
+              key={label}
+              href={label === 'All' ? '#Activity' : '#Activity/' + label.toLowerCase()}
+              aria-current={
+                (location.hash.split('/')[1] ?? 'all') === label.toLowerCase() ? 'page' : undefined
+              }
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
       )}
       {page === 'Home' ? null : page === 'Analytics' ? (
         <section className="panel">
@@ -81,10 +101,7 @@ export function Overview({ page, projects }: { page: string; projects: Summary[]
         </section>
       ) : (
         <section className="panel">
-          {page === 'Inbox' &&
-            projects
-              .filter((p) => p.questions || p.interruptions?.length)
-              .map((p) => <PendingDecisions key={p.id} project={p} />)}
+          {page === 'Inbox' && <h2>Tasks to review</h2>}
           {page === 'Improvements' ? (
             <>
               <h2>Workflow suggestions</h2>
@@ -108,7 +125,7 @@ export function Overview({ page, projects }: { page: string; projects: Summary[]
                 <p>
                   {page === 'Inbox'
                     ? 'No draft decisions, blockers or reviews.'
-                    : 'No work items yet. Open a project and draft a plan.'}
+                    : 'No work items in this view.'}
                 </p>
               )}
               {queue.map(({ p, t }) => (
@@ -120,7 +137,9 @@ export function Overview({ page, projects }: { page: string; projects: Summary[]
                       {p.name} · {t.repository} {t.model}
                     </small>
                   </span>
-                  <b className="badge">{t.state}</b>
+                  <b className="badge" data-state={t.state}>
+                    {t.state}
+                  </b>
                 </a>
               ))}
             </>

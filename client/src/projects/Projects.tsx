@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, BookMarked, ChevronRight, Plus, Search } from 'lucide-react'
+import { ArrowUpRight, GitBranch, Folder, Lightbulb, ChevronRight, Plus, Search, History } from 'lucide-react'
 import { listProjects, projectName, type Project } from './api'
 import { Register } from './Register'
+import { Overview, needs, running, type Summary } from '../overview/Overview'
 import { Dialog } from '../Dialog'
 
-export function Projects() {
+export function Projects({ summaries }: { summaries: Summary[] }) {
+  const previous = summaries.find((p) => p.id === localStorage.getItem('recent-project'))
   const [projects, setProjects] = useState<Project[]>()
   const [failed, setFailed] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -29,9 +31,18 @@ export function Projects() {
   return (
     <>
       <div className="row heading">
-        <h2>Projects</h2>
+        <h1>Overview</h1>
         {projects?.length ? add : null}
       </div>
+      {!!summaries.length && <Overview page="Home" projects={summaries} />}
+      {previous && (
+        <a className="resume-link" href={'#' + previous.id}>
+          <History />
+          <span>Resume</span>
+          <strong>{previous.name}</strong>
+          <ChevronRight />
+        </a>
+      )}
       {failed ? (
         <div role="alert">
           Could not load projects. <button onClick={() => location.reload()}>Retry</button>
@@ -51,7 +62,10 @@ export function Projects() {
         </section>
       ) : (
         <>
-          <div className="row tools">
+          <div className="row tools project-tools">
+            <h2>
+              Projects <span className="count">{projects.length}</span>
+            </h2>
             <div className="search">
               <Search size={17} />
               <input
@@ -60,27 +74,34 @@ export function Projects() {
                 maxLength={140}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Find a repository…"
+                placeholder="Find a project…"
               />
             </div>
-            <span>
-              {filtered?.length} of {projects.length}
-            </span>
           </div>
           <div className="list">
             {filtered?.length ? (
-              filtered.map((p) => (
-                <button className="project" key={p.id} onClick={() => setSelected(p)}>
-                  <span className="repo">
-                    <BookMarked size={20} />
-                  </span>
-                  <span className="summary">
-                    <strong>{projectName(p)}</strong>
-                    <span>{p.goal}</span>
-                  </span>
-                  <ChevronRight size={18} />
-                </button>
-              ))
+              filtered.map((p) => {
+                const totals = summaries.find((x) => x.id === p.id)
+                const Icon = p.localPath ? Folder : p.localOnly ? Lightbulb : GitBranch
+                return (
+                  <button className="project" key={p.id} onClick={() => setSelected(p)}>
+                    <span className="repo">
+                      <Icon size={18} />
+                    </span>
+                    <span className="summary">
+                      <strong>{projectName(p)}</strong>
+                      <span>{p.goal}</span>
+                    </span>
+                    {totals && (
+                      <span className="project-signals">
+                        {running(totals) > 0 && <span data-state="Running">{running(totals)} running</span>}
+                        {needs(totals) > 0 && <span data-state="Review">{needs(totals)} pending</span>}
+                      </span>
+                    )}
+                    <ChevronRight size={18} />
+                  </button>
+                )
+              })
             ) : (
               <p>No matching repositories.</p>
             )}
