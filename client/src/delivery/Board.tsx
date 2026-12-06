@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, ChevronRight, ListChecks, MessagesSquare, Plus, RefreshCw, Send, Inbox } from 'lucide-react'
 import { projectName } from '../projects/api'
 import { api, type BoardData, type Submit, useInventory } from './api'
+import { WorkerStats } from './WorkerStats'
 import { Permissions } from './Permissions'
 import { Task } from './Task'
 import { Dialog } from '../Dialog'
@@ -121,11 +122,18 @@ export function Board({ id }: { id: string }) {
             <div><strong>{board.items.filter(t=>t.state === 'Blocked').length}</strong>Blocked</div>
             <div><strong>{board.items.filter(t=>t.state === 'Superseded').length}</strong>Superseded</div>
           </div>
+          <WorkerStats items={board.items}/>
           {!inbox.length && <p>No open suggestions. Repeated blocked or superseded tasks trigger a review here.</p>}
           {board.inbox.map((i,index) => !i.dismissed && <article key={index}>
             <strong>{i.reason}</strong><p>{i.proposal}</p>
+            {!!i.sources?.length && <details><summary>Supporting tasks · {i.sources.length}</summary>
+              {board.items.map((task, n) => i.sources?.includes(task.id) && <div key={task.id}>
+                <p>#{n + 1} · {task.title}</p><p className="small">{task.scope}</p>
+                {task.result && <pre>{task.result}</pre>}
+              </div>)}
+            </details>}
             <div className="actions"><button disabled={locked} onClick={() => submit('dismiss',{index})}>Dismiss</button>
-              <button onClick={() => { write(i.proposal); show('Discussion') }}>Discuss change</button></div>
+              <button onClick={() => { write(i.reason + '\n' + i.proposal); show('Discussion') }}>Discuss change</button></div>
           </article>)}
         </>}
       </section>

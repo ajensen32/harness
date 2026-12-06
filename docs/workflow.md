@@ -26,4 +26,4 @@ Use only an employer-authorized computer, account, repository and provider for e
 
 A new decision supersedes drafts and queued work. Started work may still finish, but approval of an outdated result requires revision. A revision preserves the old item and redirects dependent drafts. If a task is blocked, check its worktree and remote ID before submitting another. Closing this page does not cancel an active worker. Stopping Harness cannot cancel a job already submitted to a provider.
 
-The **Inbox** counts accepted, blocked and superseded items. At two blocked or superseded items it offers a first process improvement for discussion. This is a simple rule. It never edits Harness or another repository automatically.
+The **Inbox** counts accepted, blocked and superseded items. It shows start-to-acceptance time by worker, including human review time. Two similar outcomes from the same worker produce a proposal with supporting tasks, a verification step and a rollback condition. Dismissing a suggestion leaves its evidence recorded. Two new examples can trigger another proposal. It never edits Harness or another repository automatically.

@@ -11,7 +11,7 @@ export type BoardData = {
   board: {
     revision: number; items: Item[]; decisions: string[]
     history: {role: string; text: string; at: string}[]
-    inbox: {reason: string; proposal: string; dismissed: boolean}[]
+    inbox: {reason: string; proposal: string; dismissed: boolean; sources?: string[]}[]
   }
 }
 export type Inventory = { native: boolean; codex: boolean; copilot: boolean; login?: string; skills: string[]; servers: string[]; plugins: string[] }
