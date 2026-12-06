@@ -42,7 +42,13 @@ public sealed class ImproverServiceTests
         {
             fixture.Agent.LastRequest = request;
             runAtRequest = fixture.Read(state.Project.Id).Board.ImproverRuns.Single().Status;
-            return Task.FromResult("{\"report\":null,\"findings\":[]}");
+            var id = state.Board.ImproverRuns.Single().Timeline.Single().Id;
+            request.Turn!.Report("phase", "Waiting for Copilot");
+            request.Turn.Report("delta", "raw secret response");
+            return Task.FromResult(JsonSerializer.Serialize(new {
+                assessment = new { @checked = "Intake", rationale = "Answer matched the question", limitations = "One event only", evidenceIds = new[] { id } },
+                report = (object?)null, findings = Array.Empty<object>()
+            }));
         };
 
         Assert.True(await service.ProcessOneAsync(default));
@@ -56,8 +62,25 @@ public sealed class ImproverServiceTests
         Assert.Equal("No findings", run.Status);
         Assert.Contains("[redacted]", run.InputSnapshot);
         Assert.Null(run.Report);
+        Assert.Equal("Answer matched the question", run.Assessment!.Rationale);
+        Assert.Contains(run.Trace, e => e.Summary.Contains("Receiving the assessment"));
+        Assert.DoesNotContain("raw secret response", JsonSerializer.Serialize(run.Trace));
         Assert.Empty(fixture.Read(state.Project.Id).Board.ImproverFindings);
         Assert.Equal(originalResult, fixture.Read(state.Project.Id).Board.Requests[0].Status);
+    }
+
+    [Theory]
+    [InlineData("{\"report\":null,\"findings\":[]}")]
+    [InlineData("{\"assessment\":{\"checked\":\"Intake\",\"rationale\":\"Looks good\",\"limitations\":\"None\",\"evidenceIds\":[\"not-an-event\"]},\"report\":null,\"findings\":[]}")]
+    public async Task Clean_review_requires_an_explanation_and_real_evidence(string response)
+    {
+        var fixture = new Fixture();
+        var state = fixture.Add("project", false);
+        var service = fixture.Create();
+        await service.QueueManualAsync(state.Project.Id, state.Board.Requests[0].Id, default);
+        fixture.Agent.OnRun = (_, _) => Task.FromResult(response);
+        await service.ProcessOneAsync(default);
+        Assert.Equal("Failed", state.Board.ImproverRuns.Single().Status);
     }
 
     [Fact]

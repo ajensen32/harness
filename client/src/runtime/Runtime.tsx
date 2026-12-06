@@ -45,7 +45,11 @@ export function Runtime({ projectId, projects = [] }: { projectId: string; proje
         <div className="kicker">GitHub Copilot · SDK v2</div>
         <h2>{data?.login || 'Account & runtime'}</h2>
         {error && <p role="alert">{error}</p>}
-        {!data && !error && <p>Discovering local integrations…</p>}
+        {!data && !error && (
+          <div className="loading-panel" role="status">
+            Discovering local integrations…
+          </div>
+        )}
         {data && (
           <>
             <p>
@@ -100,8 +104,8 @@ export function Runtime({ projectId, projects = [] }: { projectId: string; proje
           </>
         )}
       </section>
-      {target && (
-        <section className="panel">
+      {target && (data || error) && (
+        <section className="panel runtime-tools">
           <label>
             Project tools and MCP connections
             <select value={target.id} onChange={(e) => choose(e.target.value)}>

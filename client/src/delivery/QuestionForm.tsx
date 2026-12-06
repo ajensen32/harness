@@ -72,15 +72,16 @@ export function QuestionForm({
               {q.category} decision · revision {q.version ?? 1}
             </p>
             {q.context && <p className="decision-context">{q.context}</p>}
-            {q.why && (
-              <p className="decision-context">
-                <strong>Why it matters</strong> · {q.why}
-              </p>
-            )}
-            {q.impact && (
-              <p className="decision-context">
-                <strong>Affected work</strong> · {q.impact}
-              </p>
+            {(q.why || q.impact) && (
+              <details className="decision-effects">
+                <summary>Why this matters</summary>
+                {q.why && <p className="decision-context">{q.why}</p>}
+                {q.impact && (
+                  <p className="decision-context">
+                    <strong>Affected work</strong> · {q.impact}
+                  </p>
+                )}
+              </details>
             )}
             {q.proxyNote && (
               <p className="clarification">
@@ -184,14 +185,16 @@ export function QuestionForm({
             onChange={(e) => set(e.target.value)}
           />
         )}
-        <button className="primary" disabled={!ready}>
-          Save answer as decision
-        </button>
-        {q.requestId && (
-          <button type="button" onClick={() => clarify(q.deferred ? 'resume' : 'defer')}>
-            {q.deferred ? 'Resume decision' : 'Decide later'}
+        <div className="actions">
+          <button className="primary" disabled={!ready}>
+            Save answer as decision
           </button>
-        )}
+          {q.requestId && (
+            <button type="button" onClick={() => clarify(q.deferred ? 'resume' : 'defer')}>
+              {q.deferred ? 'Resume decision' : 'Decide later'}
+            </button>
+          )}
+        </div>
       </fieldset>
     </form>
   )

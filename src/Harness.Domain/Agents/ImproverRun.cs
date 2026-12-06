@@ -28,6 +28,18 @@ public sealed class ImproverRun
     [System.Text.Json.Serialization.JsonInclude]
     public string? Failure { get; private set; }
 
+    [System.Text.Json.Serialization.JsonInclude]
+    public ImproverEvent[] Trace { get; private set; } = [];
+    [System.Text.Json.Serialization.JsonInclude]
+    public ReviewAssessment? Assessment { get; private set; }
+
+    public void SaveProgress(ImproverEvent[] trace, ReviewAssessment? assessment = null)
+    {
+        Require("Running");
+        Trace = trace;
+        Assessment = assessment;
+    }
+
     public void Start(string inputSnapshot, IEnumerable<ImproverEvent> timeline)
     {
         Require("Queued");
@@ -95,3 +107,5 @@ public sealed record ImproverReport(
     string SuccessfulControl,
     string ImprovementMeasure,
     string Rollback);
+
+public sealed record ReviewAssessment(string Checked, string Rationale, string Limitations, string[] EvidenceIds);

@@ -19,6 +19,7 @@ public sealed class ChatTurn
     private volatile bool ended;
     private int overflow;
 
+    public Action<TurnStep>? Observer { private get; init; }
     public Guid Id { get; } = Guid.NewGuid();
     public ChannelReader<TurnStep> Updates => updates.Reader;
     public IReadOnlyList<Entry> Additions => additions;
@@ -29,6 +30,7 @@ public sealed class ChatTurn
     {
         if (string.IsNullOrEmpty(text)) return;
         var step = new TurnStep(kind, kind == "delta" ? text : text[..Math.Min(180, text.Length)], DateTimeOffset.UtcNow, callId);
+        if (Observer is { } observe) { observe(step); return; }
         lock (trace)
         {
             if (kind != "delta" && trace.Count < 128) trace.Add(step);

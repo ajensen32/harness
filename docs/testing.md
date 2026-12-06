@@ -57,3 +57,7 @@ For an authorized live test, choose a temporary project directory containing a t
 5. Run the Improver manually, then enable completion reviews for an isolated project. Inspect the input and result in Agents. Confirm that a finding links to Inbox and repeated Apply fix clicks create one request on the chosen target. Check that the source work stays unchanged. Disable automation and inspect any remaining queue before ending the trial.
 
 See the [proposed comparison trials](autonomy-proposal.md) before testing additional permissions.
+
+## Review and layout regressions
+
+Run [the live activity HTTP test](../tests/Harness.Web.Tests/Delivery/ReviewActivityTests.cs) and [responsive browser checks](../client/tests/responsive-reviews.spec.ts). Confirm that provider text never appears as a live JSON fragment and losing a viewer leaves the review active. Test a clean result, a finding with cited evidence, cancellation, unavailable evidence and an older saved run. Check both tool entry points with long server names, a populated search and both themes. In Chromium, Escape clears a populated search before a subsequent Escape closes the dialog.

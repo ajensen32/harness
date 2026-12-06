@@ -29,7 +29,9 @@ import './workspace.css'
 import './shell.css'
 import './brand.css'
 
-const AgentsPage = lazy(() => import('./agents/AgentsPage').then(({ AgentsPage }) => ({ default: AgentsPage })))
+const AgentsPage = lazy(() =>
+  import('./agents/AgentsPage').then(({ AgentsPage }) => ({ default: AgentsPage }))
+)
 
 const pages = {
   Home: House,
@@ -42,6 +44,7 @@ const pages = {
 }
 function Workspace() {
   const [current, select] = useState(location.hash.slice(1))
+  const [loaded, setLoaded] = useState(false)
   const [projects, set] = useState<Summary[]>([])
   const [error, fail] = useState('')
   const [menu, open] = useState(false)
@@ -73,6 +76,7 @@ function Workspace() {
       api<Summary[]>('overview', undefined, ctrl.signal)
         .then((rows) => {
           set(rows)
+          setLoaded(true)
           fail('')
         })
         .catch((e) => {
@@ -178,6 +182,10 @@ function Workspace() {
           ))}
           {project ? null : page === 'Settings' ? (
             <Runtime projectId="" projects={projects} />
+          ) : !loaded && !error && page !== 'Agents' ? (
+            <section className="panel loading-panel" role="status">
+              Loading workspace…
+            </section>
           ) : (
             <>
               <div className="heading">
@@ -186,7 +194,13 @@ function Workspace() {
               </div>
               {page === 'Inbox' && <ImproverInbox />}
               {page === 'Agents' ? (
-                <Suspense fallback={<p role="status">Loading agents…</p>}>
+                <Suspense
+                  fallback={
+                    <section className="panel loading-panel" role="status">
+                      Loading agents…
+                    </section>
+                  }
+                >
                   <AgentsPage />
                 </Suspense>
               ) : (

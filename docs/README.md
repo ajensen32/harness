@@ -15,4 +15,6 @@ Start with [what runs today](architecture.md), [delivery status](roadmap.md) and
 
 Keep a single authoritative explanation per rule. A skill should link to its template. Record a new decision if changing a dependency direction, storage strategy, provider boundary or authorization rule. For inventory changes run `node scripts/reference.mjs --write`, review the diff and run `node scripts/reference.mjs`. Keep generated output free of secrets and local machine state.
 
+See the [workspace styling proposal](ui-proposal.md) for future layout changes.
+
 See [component notices](notices.md).

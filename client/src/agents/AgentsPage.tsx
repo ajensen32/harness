@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Activity, CircleCheck, CircleDot, Play, RefreshCw, RotateCcw, X } from 'lucide-react'
-import { agentsApi, type AgentProject, type RunRow } from './api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Activity, CircleDot, Play, RefreshCw, RotateCcw, X } from 'lucide-react'
+import { agentsApi, watchReviews, type ReviewPulse, type AgentProject, type RunRow } from './api'
 import { RunDetails } from './RunDetails'
 import './agents.css'
 
@@ -10,19 +10,25 @@ export function AgentsPage() {
   const [projectId, setProjectId] = useState('')
   const [requestId, setRequestId] = useState('')
   const [error, setError] = useState('')
+  const [streamError, setStreamError] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const [live, setLive] = useState<ReviewPulse[]>([])
+  const [focusRun, focus] = useState(location.hash.split('/')[1] || '')
+  const [draft, setDraft] = useState<string>()
+  const revision = useRef(0)
   const [busy, setBusy] = useState(false)
-  const refresh = useCallback(
-    async (signal?: AbortSignal) => {
-      const [p, r] = await Promise.all([
-        agentsApi<AgentProject[]>('projects', undefined, signal),
-        agentsApi<RunRow[]>('runs', undefined, signal)
-      ])
-      setProjects(p)
-      setRuns(r)
-      if (!projectId && p.length) setProjectId(p[0].id)
-    },
-    [projectId]
-  )
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    const ticket = ++revision.current
+    const [p, r] = await Promise.all([
+      agentsApi<AgentProject[]>('projects', undefined, signal),
+      agentsApi<RunRow[]>('runs', undefined, signal)
+    ])
+    if (ticket !== revision.current || signal?.aborted) return
+    setLoaded(true)
+    setProjects(p)
+    setRuns(r)
+    setProjectId((old) => (p.some((x) => x.id === old) ? old : (p[0]?.id ?? '')))
+  }, [])
   useEffect(() => {
     const controller = new AbortController()
     const load = () =>
@@ -31,12 +37,28 @@ export function AgentsPage() {
       })
     setError('')
     load()
-    const timer = setInterval(load, 8000)
+    let previous = ''
+    const stop = watchReviews(
+      (rows) => {
+        setStreamError(false)
+        setLive(rows)
+        const ids = rows.map((r) => r.runId).join(',')
+        if (ids !== previous) load()
+        previous = ids
+      },
+      () => setStreamError(true)
+    )
+    const timer = setInterval(load, 10000)
     return () => {
+      stop()
       controller.abort()
       clearInterval(timer)
     }
   }, [refresh])
+  const arrived = runs.some((r) => r.run.id === focusRun)
+  useEffect(() => {
+    if (arrived && focusRun) document.getElementById(focusRun)?.scrollIntoView({ block: 'nearest' })
+  }, [focusRun, arrived])
   const selected = projects.find((p) => p.id === projectId)
   useEffect(() => {
     setRequestId((old) =>
@@ -47,7 +69,9 @@ export function AgentsPage() {
     setBusy(true)
     setError('')
     try {
-      await agentsApi(path, body)
+      const result = await agentsApi<{ runId?: string }>(path, body)
+      if (result?.runId) focus(result.runId)
+      if (path === 'settings') setDraft(undefined)
       await refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The host did not complete this action.')
@@ -55,6 +79,12 @@ export function AgentsPage() {
       setBusy(false)
     }
   }
+  if (!loaded && !error)
+    return (
+      <section className="panel loading-panel" role="status">
+        Loading reviews…
+      </section>
+    )
   return (
     <div className="agents-page">
       <section className="panel">
@@ -64,58 +94,26 @@ export function AgentsPage() {
             <RefreshCw /> Refresh
           </button>
         </div>
-        <p>
-          Reviews run separately from delivery and cannot change its result. Automatic reviews start only for
-          projects where the Improver is enabled.
+        <p className="agent-intro">
+          Check how Harness handled a request. Reviews leave the original work unchanged.
         </p>
         <div className="agent-controls">
           <label>
             Project
-            <select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+            <select
+              value={projectId}
+              onChange={(e) => {
+                setProjectId(e.target.value)
+                setRequestId('')
+                setDraft(undefined)
+              }}
+            >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
             </select>
-          </label>
-          <label className="agent-check">
-            <input
-              type="checkbox"
-              checked={selected?.enabled || false}
-              disabled={!selected || busy}
-              onChange={(e) =>
-                selected &&
-                void mutate('settings', {
-                  projectId,
-                  enabled: e.target.checked,
-                  model: selected.model || 'claude-haiku-4.5'
-                })
-              }
-            />
-            Review completed requests automatically
-          </label>
-          <label>
-            Model
-            <input
-              value={selected?.model || 'claude-haiku-4.5'}
-              disabled={!selected || busy}
-              maxLength={100}
-              onChange={(e) =>
-                setProjects((rows) =>
-                  rows.map((p) => (p.id === projectId ? { ...p, model: e.target.value } : p))
-                )
-              }
-            />
-            <button
-              disabled={!selected || busy || !selected.model}
-              onClick={() =>
-                selected &&
-                void mutate('settings', { projectId, enabled: selected.enabled, model: selected.model })
-              }
-            >
-              Save model
-            </button>
           </label>
           <label>
             Review a completed request
@@ -133,26 +131,71 @@ export function AgentsPage() {
           </label>
           <button
             className="primary"
-            disabled={!selected || !requestId || busy}
+            disabled={
+              !selected ||
+              !requestId ||
+              busy ||
+              runs.some(
+                (row) =>
+                  row.run.sourceRequestId === requestId && ['Queued', 'Running'].includes(row.run.status)
+              )
+            }
             onClick={() => void mutate('runs', { projectId, requestId })}
           >
             <Play /> Run review
           </button>
         </div>
+        <div className="agent-options">
+          <label className="agent-check">
+            <input
+              type="checkbox"
+              checked={selected?.enabled || false}
+              disabled={!selected || busy}
+              onChange={(e) =>
+                selected &&
+                void mutate('settings', { projectId, enabled: e.target.checked, model: selected.model })
+              }
+            />
+            Review completed requests automatically
+          </label>
+          <div className="agent-model">
+            <label htmlFor="review-model">Model</label>
+            <input
+              id="review-model"
+              value={draft ?? selected?.model ?? 'claude-haiku-4.5'}
+              disabled={!selected || busy}
+              maxLength={100}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <button
+              disabled={!selected || busy || !draft?.trim() || draft === selected.model}
+              onClick={() =>
+                selected &&
+                void mutate('settings', { projectId, enabled: selected.enabled, model: draft?.trim() })
+              }
+            >
+              Save model
+            </button>
+          </div>
+        </div>
+        {selected && !selected.requests.length && (
+          <p className="small">Complete or cancel a request in this project to review it.</p>
+        )}
         {error && <div role="alert">{error}</div>}
         {!projects.length && <p>No projects are available for background reviews.</p>}
       </section>
       <section className="panel agent-runs">
         <h2>Runs</h2>
+        {streamError && <p role="status">Live updates disconnected. Reconnecting and checking saved runs…</p>}
         {!runs.length ? (
           <p>No reviews yet. Run one on a completed request or enable automatic reviews for a project.</p>
         ) : (
           runs.map(({ projectId: pid, projectName, requestTitle, run }) => (
-            <article key={run.id} id={run.id} className="agent-run">
+            <article key={run.id} id={run.id} className="agent-run" aria-label={projectName + ' review'}>
               <div className="row">
                 <div>
-                  <strong>{projectName}</strong>
-                  <small>{requestTitle}</small>
+                  <small>{projectName}</small>
+                  <strong>{requestTitle}</strong>
                 </div>
                 <span className={'badge run-' + run.status.toLowerCase().replaceAll(' ', '-')}>
                   {run.status}
@@ -174,11 +217,6 @@ export function AgentsPage() {
                     <RotateCcw /> Retry
                   </button>
                 )}
-                {run.status === 'No findings' && (
-                  <span>
-                    <CircleCheck size={14} /> Clean review
-                  </span>
-                )}
                 {run.status === 'Findings' && (
                   <a href={'#Inbox/' + run.findingIds[0]}>
                     <CircleDot size={14} /> {run.findingIds.length} in Inbox
@@ -186,7 +224,7 @@ export function AgentsPage() {
                 )}
               </div>
               {run.failure && <p>{run.failure}</p>}
-              <RunDetails run={run} open={decodeURIComponent(location.hash.split('/')[1] || '') === run.id} />
+              <RunDetails run={run} pulse={live.find((p) => p.runId === run.id)} open={focusRun === run.id} />
             </article>
           ))
         )}

@@ -190,9 +190,9 @@ export function Board({
   }
   if (!state)
     return (
-      <section>
-        <a href="#">Back to projects</a>
-        <p>{error || 'Loading workspace…'}</p>
+      <section className={error ? 'panel' : 'panel loading-panel'}>
+        {error && <a href="#">Back to projects</a>}
+        <p role={error ? 'alert' : 'status'}>{error || 'Loading workspace…'}</p>
       </section>
     )
   const { project, board } = state
@@ -203,6 +203,7 @@ export function Board({
     return question && <QuestionForm key={questionId} {...{ question, submit, locked, invalidates }} />
   }
   const questions = (board.questions || []).filter((q) => !q.answer)
+  const interrupted = board.requests?.filter((r) => r.status === 'Needs attention') ?? []
   const lastReply = board.history.findLast((m) =>
     ['You', 'Copilot', 'Planner', 'Improvement'].includes(m.role)
   )
@@ -343,11 +344,29 @@ export function Board({
               }
             />
             {resume}
+            {!turn && interrupted.length > 0 && (
+              <details className="interrupted-requests">
+                <summary>
+                  {interrupted.length} {interrupted.length === 1 ? 'request needs' : 'requests need'}{' '}
+                  attention
+                </summary>
+                {interrupted.map((r) => (
+                  <div key={r.id} className="decision-progress">
+                    <span>
+                      <strong>{r.text.slice(0, 72)}</strong> · {r.error}
+                    </span>
+                    <button disabled={locked} onClick={() => submit('retry', { requestId: r.id })}>
+                      Retry
+                    </button>
+                  </div>
+                ))}
+              </details>
+            )}
             {!turn &&
               board.requests
                 ?.filter(
                   (r) =>
-                    ['Working', 'Planning', 'Continue', 'Amending', 'Needs attention'].includes(r.status) ||
+                    ['Working', 'Planning', 'Continue', 'Amending'].includes(r.status) ||
                     (r.status === 'Delivery' && r.missingInventory)
                 )
                 .map((r) => (
@@ -357,7 +376,7 @@ export function Board({
                       (r.missingInventory
                         ? r.requirements.length + ' of ' + r.expectedRequirements + ' features inventoried'
                         : r.text.slice(0, 85))}{' '}
-                    {(r.status === 'Needs attention' || (r.status === 'Delivery' && r.missingInventory)) && (
+                    {r.status === 'Delivery' && r.missingInventory && (
                       <button disabled={locked} onClick={() => submit('retry', { requestId: r.id })}>
                         Retry
                       </button>

@@ -122,12 +122,10 @@ export function ToolPicker({
   return (
     <section className="tool-picker" aria-label="Copilot tools">
       <header className="tool-picker__heading">
-        <div>
-          <div className="kicker">Copilot tools</div>
-          <h2>Tools for this project</h2>
-        </div>
+        <h2>Project tools</h2>
         <button
           className="tool-picker__refresh"
+          type="button"
           disabled={loading || disabled}
           onClick={() => void refresh()}
         >
@@ -168,6 +166,9 @@ export function ToolPicker({
         </span>
         <ShieldCheck size={17} />
       </label>
+      {catalog?.tools.length && !visible.length && !loading ? (
+        <p role="status">No matching tools or servers.</p>
+      ) : null}
       {groups.map((group) => (
         <fieldset key={group} className="tool-picker__group">
           <legend>{group}</legend>
@@ -222,6 +223,7 @@ export function ToolPicker({
                           : 'Not started'}
                   </span>
                   <button
+                    type="button"
                     className="tool-picker__test"
                     disabled={disabled || saving || (!checked && tool.id.startsWith('mcp:'))}
                     onClick={() => void check(tool)}

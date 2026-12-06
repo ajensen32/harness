@@ -48,6 +48,10 @@ Settings lists local models, skills, plugins and compatible user and workspace M
 
 In Agents, select a completed request and Run review or opt into future completed requests. A failed review needs an explicit retry. Findings link to the Inbox. Confirm a target in the same account before Apply fix. A workflow defect usually belongs in the Harness project. Inspect the resulting plan and repeat the original failing scenario and a passing control.
 
+While a review runs, Agents shows the saved queue time, elapsed time and observed Copilot activity. When output starts streaming, the counter measures received characters. A dropped viewing connection does not cancel the worker. Reopening Agents restores the current progress or the saved result.
+
+Every new completed review explains the outcome under **Why this result**, lists what was checked and describes limitations. Expand **Review activity and evidence** for review milestones, cited source events and the detailed report when available. Older runs retain their original evidence and may have no assessment. Rerunning creates a separate attempt and may spend Copilot credits.
+
 ## Recovery
 
 A saved remote ID is the recovery anchor. A blocked identified task can reconnect without creating another. A running claim with unknown submission status must be inspected on GitHub before any replacement. A request cancelled in the browser cannot guarantee that remote computation stopped. Check the GitHub task before retrying. Use the GitHub task page to stop remote work.

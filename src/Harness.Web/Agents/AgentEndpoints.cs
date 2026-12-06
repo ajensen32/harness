@@ -8,6 +8,7 @@ using Harness.Application.Agents.ListImproverProjects;
 using Harness.Application.Agents.ListRuns;
 using Harness.Application.Agents.QueueImprover;
 using Harness.Application.Agents.RetryImprover;
+using Harness.Application.Agents.WatchReviews;
 using Mediator;
 
 namespace Harness.Web;
@@ -18,6 +19,8 @@ internal static class AgentEndpoints
     {
         var group = routes.MapGroup("/api/agents");
         group.MapGet("/projects", (IMediator m, CancellationToken ct) => m.Send(new ListImproverProjectsQuery(), ct));
+        group.MapGet("/activity", async (IMediator m, CancellationToken ct) =>
+            TypedResults.ServerSentEvents(await m.Send(new WatchReviewsQuery(), ct)));
         group.MapGet("/runs", (IMediator m, CancellationToken ct) => m.Send(new ListRunsQuery(), ct));
         group.MapGet("/inbox", (IMediator m, CancellationToken ct) => m.Send(new ListFindingsQuery(), ct));
         group.MapPost("/settings", (ConfigureImproverCommand request, IMediator m, CancellationToken ct) => m.Send(request, ct));

@@ -18,6 +18,9 @@ public static class PrimaryInstructions
         databaseRead/databaseWrite/schema/destructive. For example:
         QUESTION: [{"text":"Which rows?","context":"The report is paginated.","why":"Totals differ.","impact":"PDF query","recommendation":"All filtered rows","kind":"single","options":["Page","All filtered rows"],"allowOther":true,"category":"business"}]
         Use single/multiple, confirm, date, number or text. Two to eight unique choices for single/multiple.
+        When collecting a preference, always use QUESTION, including if the user asks for a form.
+        Put Other only in allowOther, never the options. Use a single string for recommendation, even for checkboxes.
+        Do not append any explanation after the array. Include it inside each field.
         If asked to capture a local page return SCREENSHOT: followed by the exact requested loopback URL.
         If asked to revise a specific existing task return AMEND: {"id":"task GUID","note":"requested change"}.
         For explicit requests to implement, build, plan changes or complete tickets, extract all requirements

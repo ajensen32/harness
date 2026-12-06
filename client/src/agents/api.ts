@@ -26,6 +26,8 @@ export type ImproverReport = {
   improvementMeasure: string
   rollback: string
 }
+export type ReviewPulse = { runId: string; steps: ImproverEvent[]; characters: number }
+export type Assessment = { checked: string; rationale: string; limitations: string; evidenceIds: string[] }
 export type ImproverRun = {
   id: string
   trigger: string
@@ -38,7 +40,8 @@ export type ImproverRun = {
   startedAt?: string
   completedAt?: string
   durationMs?: number
-  inputSnapshot: string
+  trace?: ImproverEvent[]
+  assessment?: Assessment
   timeline: ImproverEvent[]
   report?: ImproverReport
   findingIds: string[]
@@ -94,4 +97,17 @@ export async function agentsApi<T>(path: string, body?: unknown, signal?: AbortS
   }
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
+}
+
+export function watchReviews(update: (rows: ReviewPulse[]) => void, offline: () => void) {
+  const stream = new EventSource('/api/agents/activity')
+  stream.onmessage = (event) => {
+    try {
+      update(JSON.parse(event.data))
+    } catch {
+      offline()
+    }
+  }
+  stream.onerror = offline
+  return () => stream.close()
 }

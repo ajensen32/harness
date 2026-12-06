@@ -10,7 +10,7 @@ body, button, input, textarea, select { font: 14px/1.5 'Nunito Sans Variable', s
   --line: #323541; --wash: #302c4d; --accent: #aca1ff; --fault: #ffa2a2;
 }
 .bar, .brand, .row, button, .actions, .search, a, .repo { display: flex; align-items: center }
-header { background: var(--paper); border-bottom: 1px solid var(--line) }
+.surface > header { background: var(--paper); border-bottom: 1px solid var(--line) }
 .bar { max-width: 1360px; height: 72px; padding: 0 5%; margin: auto; gap: 15px }
 .brand { gap: 10px; font-size: 20px; font-weight: 680; letter-spacing: -.8px; margin-right: auto }
 .brand svg { color: var(--accent) }
@@ -44,8 +44,8 @@ p { color: var(--muted); line-height: 1.65; margin: 12px 0 25px }
 dialog { color: var(--ink); background: var(--paper); border: 1px solid var(--line); padding: 28px; width: min(550px, 92vw); max-height: 92dvh; border-radius: 5px; box-shadow: 0 20px 90px #10083c25 }
 dialog::backdrop { background: #10142d55; backdrop-filter: blur(3px) }
 label { font-size: 13px; font-weight: 580; display: block; margin: 18px 0 }
-input, textarea { width: 100%; font-weight: 400 }
-label input, textarea { display: block; margin-top: 7px }
+input:not([type=radio],[type=checkbox]), textarea { width: 100%; font-weight: 400 }
+label input:not([type=radio],[type=checkbox]), textarea { display: block; margin-top: 7px }
 textarea { min-height: 112px; resize: vertical }
 .actions { justify-content: flex-end; gap: 8px; margin-top: 24px }
 [role=alert] { color: var(--fault) }

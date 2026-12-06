@@ -6,7 +6,7 @@
   --bg:#171a19; --paper:#212523; --ink:#f3f2ef; --muted:#b6bcb6; --line:#414843;
   --wash:#422b31; --accent:#f5a5b5; --fault:#ffb8b8;
 }
-header { border-top:4px solid #952a3f }
+.surface > header { border-top:4px solid #952a3f }
 .brand { color:var(--ink); gap:20px }
 .brand img { width:123px; height:auto }
 .brand span { border-left:1px solid var(--line); padding-left:20px; line-height:1.3 }

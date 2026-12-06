@@ -20,6 +20,20 @@ public class QuestionFormTests
         Assert.Empty(QuestionForms.Parse(board, "Here is the answer."));
     }
 
+    [Fact]
+    public void MultipleRecommendationsAndAnExplicitOtherBecomeOneUsableForm()
+    {
+        var board = new DeliveryBoard();
+        QuestionForms.Parse(board, """
+            QUESTION: [{"text":"Columns?","kind":"multiple","options":["Date","Minutes","Other"],"recommendation":["Date","Minutes"]}]
+            """);
+        var field = Assert.Single(board.Questions);
+        Assert.True(field.AllowOther);
+        Assert.Equal(["Date", "Minutes"], field.Options!);
+        Assert.Equal("Date, Minutes", field.Recommendation);
+        Assert.Null(field.Answer);
+    }
+
     [Theory]
     [InlineData("[]")]
     [InlineData("[null]")]

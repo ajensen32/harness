@@ -14,8 +14,17 @@ public static class QuestionForms
         For normal replies use Markdown without this prefix.
         """;
 
-    private sealed record Field(string Text, string Kind, string[]? Options, bool AllowOther, string? Recommendation,
+    private sealed record Field(string Text, string Kind, string[]? Options, bool AllowOther, JsonElement Recommendation,
         string? Context, string? Why, string? Impact, string? Category);
+
+    private static string? Recommendation(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Null or JsonValueKind.Undefined => null,
+        JsonValueKind.String => value.GetString(),
+        JsonValueKind.Array when value.GetArrayLength() <= 8 && value.EnumerateArray().All(x => x.ValueKind == JsonValueKind.String)
+            => string.Join(", ", value.EnumerateArray().Select(x => x.GetString())),
+        _ => throw new JsonException()
+    };
 
     public static Guid[] Parse(DeliveryBoard board, string response, Guid? requestId = null)
     {
@@ -40,7 +49,9 @@ public static class QuestionForms
             if (fields is { Length: >= 1 and <= 5 } && fields.All(f => f != null))
                 return fields.Select(f =>
                 {
-                    var id = board.Ask(f.Text, f.Recommendation, f.Kind ?? "text", f.Options, f.AllowOther, requestId);
+                    var options = f.Options?.Where(x => !string.Equals(x?.Trim(), "Other", StringComparison.OrdinalIgnoreCase)).ToArray();
+                    var id = board.Ask(f.Text, Recommendation(f.Recommendation), f.Kind ?? "text", options,
+                        f.AllowOther || options?.Length != f.Options?.Length, requestId);
                     board.Questions[^1] = board.Questions[^1] with
                     {
                         Context = f.Context, Why = f.Why, Impact = f.Impact, Category = f.Category ?? "business"
