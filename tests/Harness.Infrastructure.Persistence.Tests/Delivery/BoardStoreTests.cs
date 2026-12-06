@@ -18,9 +18,10 @@ public class BoardStoreTests
         await db.SaveChangesAsync();
         var store = new DeliveryStore(db);
         var first = await store.LoadAsync(project.Id, default);
-        first.Board.Propose([new("Change", "One operation", "Run tests", [])]);
+        first.Board.Configure(new("App", "user", "rules", [new("example/shared","Deployment","apps/one")]));
+        first.Board.Propose([new("Change", "One operation", "Run tests", [], Files: ["file"])]);
         var item = first.Board.Items.Single();
-        first.Board.Approve(item.Id, "copilot-cloud", null, null, null);
+        first.Board.Approve(item.Id, "claude-haiku-4.5", "user", 2, "base", "main");
         var saved = await store.SaveAsync(first, default);
         await Assert.ThrowsAsync<DeliveryConflict>(() => store.SaveAsync(first, default));
         await using var other = database.Open();
@@ -31,11 +32,12 @@ public class BoardStoreTests
         Assert.Equal("Queued", work.State);
         Assert.Equal("copilot-cloud", work.Target);
         work.Start();
-        work.Attach(null, null, "remote-id");
+        work.Attach("remote-id");
+        Assert.Equal("apps/one", loaded.Board.Context!.Repositories.Single().Folder);
         await restarted.SaveAsync(loaded, default);
         await Assert.ThrowsAsync<DeliveryConflict>(() => store.SaveAsync(saved, default));
         var current = (await store.LoadAsync(project.Id, default)).Board.Find(item.Id);
-        Assert.Equal("Running", current.State);
+        Assert.Equal("Remote", current.State);
         Assert.Equal("remote-id", current.RemoteId);
     }
 }

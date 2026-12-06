@@ -15,16 +15,22 @@ using Mediator;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 builder.Services.AddScoped<ExecutionService>();
+builder.Services.AddSingleton<ICloudTasks, CloudTasks>();
 builder.Services.AddSingleton<ToolApprovals>();
+builder.Services.AddOptions<DeliveryWorkerOptions>()
+    .BindConfiguration(DeliveryWorkerOptions.Section)
+    .Validate(x => x.TickSeconds is >= 1 and <= 60 && x.PollSeconds is >= 15 and <= 3600,
+        "Set a worker tick between 1 and 60 seconds and a cloud poll interval between 15 and 3600 seconds.")
+    .ValidateOnStart();
 builder.Services.AddHostedService<DeliveryWorker>();
+builder.Services.AddSingleton<ICopilotLogin, CopilotLogin>();
 builder.Services.AddSingleton<IAgentSessions, AgentSessions>();
 builder.Services.AddExceptionHandler<WorkspaceErrors>();
 var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 var roots = builder.Configuration["Harness:Roots"]?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
     ?? [Path.Combine(home, "source", "repos"), Path.Combine(home, "Projects"), Path.Combine(home, "GitHub"),
-        Path.Combine(home, "Documents", "GitHub"), Path.Combine(home, "OneDrive", "Documents", "ChatGPT")];
-builder.Services.AddSingleton<ILocalWorkspace>(new LocalWorkspace(roots,
-    builder.Configuration["Harness:Worktrees"] ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Harness", "worktrees")));
+        Path.Combine(home, "Documents", "GitHub")];
+builder.Services.AddSingleton<ILocalWorkspace>(new LocalWorkspace(roots));
 builder.Services.AddSingleton<IRuntimeProbe, CopilotRuntimeProbe>();
 builder.Services.AddExceptionHandler<ValidationErrors>();
 builder.Services.AddValidatorsFromAssemblyContaining<ListProjectsValidator>();

@@ -1,3 +1,7 @@
+using Harness.Application.Delivery.RecordAttention;
+using Harness.Application.Delivery.SignIn;
+using Harness.Application.Delivery.GetOverview;
+using Harness.Application.Delivery.ConfigureProject;
 using Harness.Application.Delivery.AnswerPermission;
 using Harness.Application.Delivery.ListPermissions;
 using Harness.Application.Delivery.InspectTask;
@@ -18,6 +22,7 @@ internal static class DeliveryEndpoints
     public static void MapDelivery(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/api/delivery");
+        group.MapGet("/overview", (IMediator m, CancellationToken ct) => m.Send(new GetOverviewQuery(), ct));
         group.MapGet("/{id:guid}", (Guid id, IMediator m, CancellationToken ct) => m.Send(new GetBoardQuery(id), ct));
         group.MapGet("/permissions/{id:guid}", (Guid id, IMediator m, HttpResponse response, CancellationToken ct) =>
         {
@@ -25,12 +30,15 @@ internal static class DeliveryEndpoints
             return m.Send(new ListPermissionsQuery(id), ct);
         });
         group.MapPost("/permissions", (AnswerPermissionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+        group.MapPost("/signin", (SignInCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapGet("/runtime", (Guid? projectId, IMediator m, CancellationToken ct) => m.Send(new InspectRuntimeQuery(projectId), ct));
         group.MapPost("/chat", (DiscussProjectCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+        group.MapPost("/context", (ConfigureProjectCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/decisions", (RecordDecisionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/plans", (CreatePlanCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/approve", (ApproveTaskCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/inspect", (InspectTaskCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
+        group.MapPost("/attention", (RecordAttentionCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/review", (ReviewTaskCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
         group.MapPost("/dismiss", (DismissImprovementCommand message, IMediator m, CancellationToken ct) => m.Send(message, ct));
     }

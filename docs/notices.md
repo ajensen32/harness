@@ -1,6 +1,6 @@
 # Component and brand notes
 
-The UI uses the [Tenaska wordmark](https://www.tenaska.com/wp-content/uploads/2024/01/tenaska.svg) and colors sampled from that asset for an internal prototype. The brand belongs to [Tenaska](https://www.tenaska.com/who-we-are/). No approval or endorsement is implied. Check with the company before distributing branded materials.
+The project retains an unused prototype wordmark owned by Tenaska. The desktop workspace uses neutral Harness branding.
 
 ## Mediator
 

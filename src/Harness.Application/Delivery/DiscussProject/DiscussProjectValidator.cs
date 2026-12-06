@@ -1,4 +1,5 @@
 using FluentValidation;
+using Mediator;
 using Harness.Domain.Delivery;
 using Harness.Application.Workspace;
 
@@ -10,7 +11,10 @@ public sealed class DiscussProjectValidator : AbstractValidator<DiscussProjectCo
     {
         RuleFor(x => x.ProjectId).NotEmpty();
         RuleFor(x => x.Version).GreaterThanOrEqualTo(0);
-        RuleFor(x => x.Provider).Must(p => p is "codex" or "copilot");
-        RuleFor(x => x.Text).NotEmpty().MaximumLength(8000);
+        RuleFor(x => x.Model).Must(ModelPolicy.Supported);
+        RuleFor(x => x.Account).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Text).NotEmpty().MaximumLength(12000);
+        RuleFor(x => x.Mode).Must(m => m is "Ask" or "Plan" or "Investigate" or "Improve");
+        RuleFor(x => x.Files).Must(ChatFiles.Valid).WithMessage("Attach up to four images or UTF-8 files, 5 MB total.");
     }
 }

@@ -5,8 +5,9 @@
 Run `powershell.exe -NoProfile -File scripts/start.ps1` from the repository root on Windows with Git, .NET 10 SDK, Node 24 and Docker Desktop installed. PowerShell 7 also works with `pwsh -File scripts/start.ps1`. The script creates a random local PostgreSQL password in the ignored .env file when needed. It starts PostgreSQL, installs locked dependencies, builds React and the host, stops the Compose web service and runs [the workspace](http://127.0.0.1:5187) under your account. Stop it with Ctrl+C in its terminal. Keep the database password stable for the lifetime of its volume.
 
 - GitHub discovery and PR reads use GitHub CLI or Git Credential Manager for github.com. Verify the selected account when using multiple identities. Copilot uses its own logged-in session and requires access to the requested feature.
-- Personal Codex needs a CLI signed in via ChatGPT. The launcher checks the installed Windows Codex desktop package when codex.exe is missing from PATH. No provider credentials belong in .env. Provider sign-ins can consume existing plan allowances.
-- Set `Harness__Roots` in the launching shell for a custom search path list, separated by semicolons on Windows. Scan is bounded to four levels, 3,000 directories and 300 checkouts. Set `Harness__Worktrees` for a different writable worktree parent outside the source checkout.
+- Settings uses the local Copilot login. On Windows x64 the launcher installs a pinned GitHub CLI login helper for Copilot under the user's local application data if the command is missing. The separate GitHub CLI or Git Credential Manager identity must match the account used for cloud delivery. Never put provider tokens in .env.
+- The worker checks its queue every four seconds and polls GitHub once per minute. Override these intervals with `Harness__Worker__TickSeconds` (1–60) and `Harness__Worker__PollSeconds` (15–3600). Invalid values prevent startup.
+- Set `Harness__Roots` in the launching shell for a custom search path list, separated by semicolons on Windows. Scan is bounded to four levels, 3,000 directories and 300 checkouts.
 - The database contains project paths, discussion, decisions and code review evidence in plain text. Only run this on a trusted local machine. Provider calls transmit selected context. Do not put credentials in prompts or expose the host to the network.
 
 ## Developer commands
@@ -27,7 +28,7 @@ dotnet run --project src/Harness.Web --urls http://127.0.0.1:5187
 
 Tests need a local PostgreSQL role with database creation permissions. Each suite creates and removes its own randomly named database. The local single-instance host applies EF migrations on startup. Inspect generated migrations before running them against any valued data. Keep the Docker volume when stopping the stack.
 
-Register a repository with POST /api/projects using JSON containing repository (owner/name) and goal. GET /api/projects?search=owner reads the local registry. Registration does not contact GitHub.
+Register a repository with POST /api/projects using JSON containing repository (owner/name) and goal. GET /api/projects?search=owner reads the local registry. An optional name distinguishes separate applications using the same primary repository. For a planning-only project supply a name, a goal and an empty repository. Registration does not contact GitHub.
 
 ## Fully containerized mode
 
@@ -39,4 +40,4 @@ For hot reload, run the API and database separately as above. Use Node 24 and ru
 
 From the root, install client dependencies, run `npm --prefix client exec -- playwright install chromium` and then `pwsh -File scripts/browser-test.ps1`. This creates an isolated Compose project on ports 15187 and 15438. It verifies a saved record with SQL and removes only the generated test stack. The production workspace stays separate.
 
-The Runtime dialog starts a short-lived local Copilot SDK process and checks the response to a random challenge. It tests transport without any credentials. It says nothing about model access, repository permissions or cloud entitlement. Bind only to loopback. No application login is implemented.
+The Settings runtime check starts a short-lived local Copilot SDK process and checks the response to a random challenge. It tests transport without any credentials. It says nothing about model access, repository permissions or cloud entitlement. Bind only to loopback. No application login is implemented.

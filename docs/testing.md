@@ -19,18 +19,18 @@ Use one reproducible failing assertion before correcting a regression. Record un
 
 ## Live checks
 
-The standard suite skips two opt-in tests. Run the following from the repository root in PowerShell 7 with a local debug build and a desktop login. The first check reads an accessible PR. The next checks consume personal subscription usage. They use a synthetic calculator and do not submit cloud tasks.
+The normal suite skips two explicit live checks. Use a synthetic sandbox only. Execute the [local setup](development.md) first. Confirm the active GitHub login, model allowance, repository and spending authorization before inference. The first command group only reads the supplied PR. The second group makes one paid, short SDK request to a model in the Haiku or Flash family.
 
 ```powershell
-$env:HARNESS_TEST_PR = 'https://github.com/ajensen32/harness/pull/9'
-dotnet test tests/Harness.Infrastructure.Workspace.Tests --filter Category=GitHubRead
-Remove-Item Env:HARNESS_TEST_PR
+$env:HARNESS_TEST_PR = 'https://github.com/OWNER/REPOSITORY/pull/NUMBER'
+try { dotnet test tests/Harness.Infrastructure.Workspace.Tests --filter Category=GitHubRead }
+finally { Remove-Item Env:HARNESS_TEST_PR }
+
 $env:HARNESS_LIVE = '1'
-dotnet test tests/Harness.Infrastructure.Ai.Tests --filter Category=Live
-pwsh -NoProfile -File scripts/live-smoke.ps1
-Remove-Item Env:HARNESS_LIVE
+try { dotnet test tests/Harness.Infrastructure.Ai.Tests --filter Category=Live }
+finally { Remove-Item Env:HARNESS_LIVE }
 ```
 
-The native browser smoke needs local PostgreSQL on the default Compose port, .env, a built client, Chromium and the Windows Debug web executable. Run the desktop launcher first to build them, install Chromium per [development](development.md) and make the Codex CLI available on the calling shell's PATH. The smoke creates a disposable Git repository, test database and web host on port 15189. It asserts the diff, records acceptance and independently executes the changed code. The container browser suite uses a simulated permission callback. A separate HTTP test exercises the real permission broker.
+For a live cloud test use [the walkthrough](workflow.md). Approve one small change on a disposable repository. Record the immutable task ID. Restart after the ID is persisted and verify the same task resumes with no second creation. Compare its PR artifact database ID, repository, number, head and base. Verify actual changed files, tests, and pending or missing check runs. A local test result cannot supply a GitHub check. No automated test may create a paid task by default.
 
-For a live cloud check, use an approved disposable repository. Confirm the account and base branch, authorize one tiny change, verify the recorded ID with the provider, compare the returned PR head to GitHub and inspect CI before acceptance. Record permission behavior and any interruption separately. Local SDK transport, mocked remote transitions and GitHub REST reads cannot establish cloud execution.
+In the browser suite, speech recognition and model responses use synthetic fixtures. Separately check real microphone permission, browser speech processing policy, model vision support and cloud entitlement when those features are available. Review desktop and mobile screenshots under client/test-results. Run [the verification record](templates/verification.md) against the scope of the change.

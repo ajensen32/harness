@@ -1,4 +1,5 @@
 using FluentValidation;
+using Mediator;
 using Harness.Domain.Delivery;
 using Harness.Application.Workspace;
 
@@ -11,7 +12,8 @@ public sealed class ApproveTaskValidator : AbstractValidator<ApproveTaskCommand>
         RuleFor(x => x.ProjectId).NotEmpty();
         RuleFor(x => x.Version).GreaterThanOrEqualTo(0);
         RuleFor(x => x.ItemId).NotEmpty();
-        RuleFor(x => x.Target).NotEmpty();
-        RuleFor(x => x.Environment).MaximumLength(160).Matches("^[a-zA-Z0-9._-]+$");
+        RuleFor(x => x.Target).Equal("copilot-cloud");
+        RuleFor(x => x.Model).Must(ModelPolicy.Supported);
+        RuleFor(x => x.Account).NotEmpty().MaximumLength(100);
     }
 }

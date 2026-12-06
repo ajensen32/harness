@@ -7,14 +7,6 @@ using Npgsql;
 
 namespace Harness.Infrastructure.Persistence.Delivery;
 
-internal sealed class BoardRow
-{
-    public Guid ProjectId { get; init; }
-    public long Version { get; set; }
-    public required string Document { get; set; }
-    public bool Active { get; set; }
-}
-
 public sealed class DeliveryStore(HarnessDbContext db) : IDeliveryStore
 {
     // Only the database serializer can restore nonpublic transition state.
@@ -34,13 +26,15 @@ public sealed class DeliveryStore(HarnessDbContext db) : IDeliveryStore
         }
     };
 
+    internal static DeliveryBoard Read(string? json) => json == null ? new() : JsonSerializer.Deserialize<DeliveryBoard>(json, Options)!;
+
     public async Task<WorkspaceState> LoadAsync(Guid id, CancellationToken ct)
     {
         var project = await db.Projects.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new DeliveryConflict("Unknown project.");
         var row = await db.Set<BoardRow>().AsNoTracking().SingleOrDefaultAsync(x => x.ProjectId == id, ct);
         return new(project, row?.Version ?? 0,
-            row == null ? new() : JsonSerializer.Deserialize<DeliveryBoard>(row.Document, Options)!);
+            Read(row?.Document));
     }
 
     public async Task<WorkspaceState> SaveAsync(WorkspaceState state, CancellationToken ct)

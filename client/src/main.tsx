@@ -1,41 +1,165 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
-import { Activity, Moon, Sun } from 'lucide-react'
+import {
+  Activity,
+  ChartColumn,
+  ChevronRight,
+  House,
+  Inbox,
+  Lightbulb,
+  Menu,
+  Moon,
+  Settings,
+  Sun,
+  FolderGit2,
+  PanelsTopLeft
+} from 'lucide-react'
 import { Projects } from './projects/Projects'
 import { Runtime } from './runtime/Runtime'
+import { Board } from './delivery/Board'
+import { api } from './delivery/api'
+import { Overview, needs, type Summary } from './overview/Overview'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
 import './workspace.css'
-import logo from './tenaska.svg'
-import { Board } from './delivery/Board'
+import './shell.css'
 
+const pages = { Home: House, Inbox, Activity, Improvements: Lightbulb, Analytics: ChartColumn, Settings }
 function Workspace() {
   const [current, select] = useState(location.hash.slice(1))
+  const [projects, set] = useState<Summary[]>([])
+  const [error, fail] = useState('')
+  const [menu, open] = useState(false)
+  const [dark, setDark] = useState(localStorage.getItem('mode') === 'dark')
+  const [route, tab] = current.split('/')
+  const project = /^[\da-f-]{36}$/i.test(route) ? route : ''
+  const page = Object.hasOwn(pages, route) ? route : 'Home'
   useEffect(() => {
-    const change = () => select(location.hash.slice(1))
+    const change = () => {
+      select(location.hash.slice(1))
+      open(false)
+    }
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
-  const [runtime, showRuntime] = useState(false)
-  const [dark, setDark] = useState(() => localStorage.getItem('mode') === 'dark')
-  function changeTheme() {
-    localStorage.setItem('mode', dark ? 'light' : 'dark')
-    setDark(!dark)
-  }
-  return <div className="workspace" data-theme={dark ? 'dark' : 'light'}>
-    <header>
-      <div className="bar">
-        <a className="brand" href="#" aria-label="Tenaska Harness projects"><img src={logo} alt="Tenaska"/><span>Harness</span></a>
-        <span className="crumb">Local workspace</span>
-        <button className="subtle" onClick={() => showRuntime(true)}><Activity size={16}/>Runtime</button>
-        <button className="icon" aria-label={dark ? 'Use light theme' : 'Use dark theme'} onClick={changeTheme}>
-          {dark ? <Sun/> : <Moon/>}
-        </button>
+  useEffect(() => {
+    const ctrl = new AbortController()
+    const reload = () =>
+      api<Summary[]>('overview', undefined, ctrl.signal)
+        .then((rows) => {
+          set(rows)
+          fail('')
+        })
+        .catch((e) => {
+          if (!ctrl.signal.aborted) fail(e.message)
+        })
+    void reload()
+    const timer = setInterval(reload, 15000)
+    window.addEventListener('harness-update', reload)
+    return () => {
+      clearInterval(timer)
+      ctrl.abort()
+      window.removeEventListener('harness-update', reload)
+    }
+  }, [current])
+  const count = projects.reduce((v, p) => v + needs(p), 0)
+  return (
+    <div className="workspace shell" data-theme={dark ? 'dark' : 'light'}>
+      <aside className={'rail ' + (menu ? 'expanded' : '')}>
+        <a className="wordmark" href="#Home" onClick={() => open(false)}>
+          <PanelsTopLeft />
+          Harness
+        </a>
+        <nav aria-label="Workspace">
+          {Object.entries(pages).map(([name, Icon]) => (
+            <a
+              key={name}
+              href={'#' + name}
+              aria-current={!project && page === name ? 'page' : undefined}
+              onClick={() => open(false)}
+            >
+              <Icon />
+              {name}
+              {name === 'Inbox' && count > 0 && <b>{count}</b>}
+            </a>
+          ))}
+        </nav>
+        <div className="rail-label">Projects</div>
+        <nav aria-label="Projects">
+          {projects.map((p) => (
+            <a
+              key={p.id}
+              title={p.name}
+              href={'#' + p.id}
+              aria-current={project === p.id ? 'page' : undefined}
+              onClick={() => open(false)}
+            >
+              <FolderGit2 />
+              <span>{p.name}</span>
+            </a>
+          ))}
+        </nav>
+        <a className="rail-bottom" href="#Settings">
+          <Settings />
+          GitHub Copilot
+        </a>
+      </aside>
+      {menu && <button className="scrim" onClick={() => open(false)} aria-label="Close menu" />}
+      <div className="surface">
+        <header>
+          <button
+            className="icon hamburger"
+            aria-label="Menu"
+            aria-expanded={menu}
+            onClick={() => open(!menu)}
+          >
+            <Menu />
+          </button>
+          <a href="#Home">Workspace</a>
+          <ChevronRight size={14} />
+          <span>{project ? 'Project' : page}</span>
+          <button className="subtle runtime" onClick={() => (location.hash = 'Settings')}>
+            <Activity />
+            Runtime
+          </button>
+          <button
+            className="icon"
+            aria-label={dark ? 'Use light theme' : 'Use dark theme'}
+            onClick={() => {
+              setDark(!dark)
+              localStorage.setItem('mode', dark ? 'light' : 'dark')
+            }}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </button>
+        </header>
+        <main>
+          {error && (
+            <div role="alert">
+              {error} <button onClick={() => window.dispatchEvent(new Event('harness-update'))}>Retry</button>
+            </div>
+          )}
+          {project ? (
+            <Board
+              key={current}
+              id={project}
+              initial={tab === 'Inbox' ? 'Inbox' : tab === 'Work%20plan' ? 'Work plan' : 'Discussion'}
+            />
+          ) : page === 'Settings' ? (
+            <Runtime projectId="" />
+          ) : (
+            <>
+              <div className="heading">
+                <div className="kicker">Engineering workspace</div>
+                <h1>{page === 'Home' ? 'Overview' : page}</h1>
+              </div>
+              <Overview page={page} projects={projects} />
+              {page === 'Home' && <Projects />}
+            </>
+          )}
+        </main>
       </div>
-    </header>
-    <main>{current ? <Board key={current} id={current}/> : <Projects/>}</main>
-    {runtime && <Runtime projectId={current} close={() => showRuntime(false)}/>}
-  </div>
+    </div>
+  )
 }
-
-createRoot(document.getElementById('root')!).render(<Workspace/>)
+createRoot(document.getElementById('root')!).render(<Workspace />)

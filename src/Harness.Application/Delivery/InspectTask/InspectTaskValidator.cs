@@ -1,4 +1,5 @@
 using FluentValidation;
+using Mediator;
 using Harness.Domain.Delivery;
 using Harness.Application.Workspace;
 
@@ -11,7 +12,6 @@ public sealed class InspectTaskValidator : AbstractValidator<InspectTaskCommand>
         RuleFor(x => x.ProjectId).NotEmpty();
         RuleFor(x => x.Version).GreaterThanOrEqualTo(0);
         RuleFor(x => x.ItemId).NotEmpty();
-        RuleFor(x => x.PullNumber).GreaterThan(0);
-        RuleFor(x => x.Reviewer).Must(p => p is null or "codex" or "copilot");
+        RuleFor(x => x.Model).Must(ModelPolicy.Supported).When(x => x.Review);
     }
 }

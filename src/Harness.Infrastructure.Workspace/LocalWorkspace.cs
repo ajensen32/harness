@@ -3,9 +3,9 @@ using Harness.Application.Workspace;
 
 namespace Harness.Infrastructure.Workspace;
 
-public sealed class LocalWorkspace(string[] roots, string worktreeRoot) : ILocalWorkspace
+public sealed class LocalWorkspace(string[] roots) : ILocalWorkspace
 {
-    private static readonly string[] Skipped = [".git", ".vs", ".idea", "node_modules", "bin", "obj", "dist", "vendor", ".codex"];
+    private static readonly string[] Skipped = [".git", ".vs", ".idea", "node_modules", "bin", "obj", "dist", "vendor"];
     private static readonly EnumerationOptions Options = new()
     {
         IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.System
@@ -64,29 +64,6 @@ public sealed class LocalWorkspace(string[] roots, string worktreeRoot) : ILocal
         return new(path, name, slug.Success ? slug.Groups[1].Value : null, branch, revision);
     }
 
-    public async Task<GitChange> CreateWorktreeAsync(string path, Guid id, string revision, CancellationToken ct)
-    {
-        var source = await InspectAsync(path, ct);
-        if (source.Revision != revision || string.IsNullOrWhiteSpace(revision))
-            throw new WorkspaceException("The base changed or has no commits. Refresh and approve a new plan.");
-        var branch = $"harness/{id:N}";
-        var destination = Path.Combine(worktreeRoot, id.ToString("N"));
-        Directory.CreateDirectory(worktreeRoot);
-        if (await Git(path, ct, "worktree", "add", "-b", branch, destination, revision) is null)
-            throw new WorkspaceException("Git could not create the isolated worktree. Check permissions and branch state.");
-        return new(destination, branch, revision);
-    }
-
-    public async Task<ReviewEvidence> InspectChangesAsync(string path, string revision, CancellationToken ct)
-    {
-        var status = await Git(path, ct, "status", "--short") ?? throw new WorkspaceException("Worktree unavailable.");
-        var diff = await Git(path, ct, "diff", "--no-ext-diff", "--no-textconv", revision, "--")
-            ?? throw new WorkspaceException("Cannot read this revision.");
-        var files = await Git(path, ct, "diff", "--stat", revision, "--");
-        return new(string.Join("\n", new[] { status, files }.Where(s => !string.IsNullOrWhiteSpace(s))),
-            diff.Length > 24000 ? diff[..24000] + "\n[truncated]" : diff);
-    }
-
-    public Task<ReviewEvidence> InspectPullAsync(string repository, int number, CancellationToken ct) =>
-        GitHubAccess.PullAsync(repository, number, ct);
+    public Task<ReviewEvidence> InspectPullAsync(string repository, int number, CancellationToken ct, string? account = null) =>
+        GitHubAccess.PullAsync(repository, number, ct, account);
 }

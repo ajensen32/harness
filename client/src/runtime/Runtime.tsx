@@ -1,34 +1,99 @@
 import { useState } from 'react'
-import { Dialog } from '../Dialog'
-import { useInventory } from '../delivery/api'
+import { RefreshCw } from 'lucide-react'
+import { api, useInventory } from '../delivery/api'
 
-export function Runtime({ close, projectId }: { close: () => void; projectId: string }) {
+export function Runtime({ projectId }: { projectId: string }) {
+  const [signing, sign] = useState(false)
+  async function login() {
+    sign(true)
+    setStatus('Finish the GitHub sign-in in your browser…')
+    try {
+      await api('signin', { interactive: true })
+      setStatus('Refreshing account…')
+      reload()
+    } catch (e) {
+      setStatus((e as Error).message)
+    } finally {
+      sign(false)
+    }
+  }
   const [status, setStatus] = useState('Unchecked')
-  const { data, error } = useInventory(projectId)
+  const { data, error, reload } = useInventory(projectId)
   async function check() {
     setStatus('Checking…')
     try {
       const response = await fetch('/api/runtime/copilot/check', { method: 'POST' })
-      if (!response.ok) throw new Error()
-      setStatus('Local runtime responded')
+      setStatus(response.ok ? 'Local runtime responded' : 'Unavailable or busy. Try again.')
     } catch {
-      setStatus('Unavailable or busy. Try again.')
+      setStatus('Could not reach the host.')
     }
   }
-  return <Dialog title="Copilot SDK v2" close={close}>
-    <p>Test local transport without calling a model or starting a cloud task.</p>
-    <div className="row"><span role="status">{status}</span>
-      <button className="primary" disabled={status === 'Checking…'} onClick={check}>Check runtime</button>
-    </div>
-    <h3>Host connections</h3>
-    {error && <p role="alert">{error}</p>}
-    {data ? <>
-      <p>{data.native ? 'Native host' : 'Docker · host credentials unavailable'}<br/>
-        GitHub Copilot · {data.copilot ? data.login || 'Signed in' : 'Sign-in unavailable'}<br/>
-        Codex · {data.codex ? 'ChatGPT connected' : 'Sign-in unavailable'}</p>
-      <p className="small">Discovered on this host. Provider policy controls which tools can run. Local tools do not travel to cloud workers.</p>
-      {([['Skills',data.skills],['MCP servers',data.servers],['Plugin directories', data.plugins]] as const).map(([label, names]) =>
-        <details key={label}><summary>{label} · {names.length}</summary><ul>{names.map(name => <li key={name}>{name}</li>)}</ul></details>)}
-    </> : !error && <p>Checking sign-in and local tools…</p>}
-  </Dialog>
+  return (
+    <>
+      <div className="row heading">
+        <h1>Settings</h1>
+        <button onClick={reload}>
+          <RefreshCw />
+          Refresh
+        </button>
+      </div>
+      <section className="panel">
+        <div className="kicker">GitHub Copilot · SDK v2</div>
+        <h2>{data?.login || 'Account & runtime'}</h2>
+        {error && <p role="alert">{error}</p>}
+        {!data && !error && <p>Discovering local integrations…</p>}
+        {data && (
+          <>
+            <p>
+              {data.native ? 'Desktop host' : 'Container · desktop login unavailable'} ·{' '}
+              {data.copilot ? 'Signed in' : 'Sign-in needed'}
+            </p>
+            {data.notice && <p>{data.notice}</p>}
+            <p>To connect or switch accounts, run the Copilot login command on this computer and refresh.</p>
+            {data.native && (
+              <button className="primary" onClick={login} disabled={signing}>
+                {signing ? 'Waiting for GitHub…' : 'Sign in with GitHub'}
+              </button>
+            )}
+            <details>
+              <summary>Terminal sign-in</summary>
+              <pre>copilot login</pre>
+            </details>
+            <div className="row">
+              <span role="status">{status}</span>
+              <button onClick={check}>Check runtime</button>
+            </div>
+            <p className="small">
+              The check verifies transport only. GitHub checks cloud eligibility when a task is submitted.
+            </p>
+            {(
+              [
+                ['Models', data.models.map((m) => m.name + ' · ' + m.id + (m.vision ? ' · vision' : ''))],
+                ['MCP servers', data.servers],
+                ['Tools', data.tools],
+                ['Skills', data.skills],
+                ['Plugins', data.plugins]
+              ] as const
+            ).map(([name, items]) => (
+              <details key={name}>
+                <summary>
+                  {name} · {items.length}
+                </summary>
+                {!items.length && <p>None reported by this runtime.</p>}
+                <ul>
+                  {items.map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+            <p className="small">
+              Only the selected project’s approved work specification goes to the cloud worker. Desktop
+              connectors and credentials stay local.
+            </p>
+          </>
+        )}
+      </section>
+    </>
+  )
 }

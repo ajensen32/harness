@@ -8,7 +8,8 @@ public sealed class RegisterProjectValidator : AbstractValidator<RegisterProject
     public RegisterProjectValidator()
     {
         RuleFor(x => x.LocalPath).MaximumLength(2048);
-        RuleFor(x => x.Repository).Must(Project.IsRepository).When(x => string.IsNullOrWhiteSpace(x.LocalPath)).WithMessage("Enter a GitHub repository as owner/name.");
+        RuleFor(x => x.Name).MaximumLength(100);
+        RuleFor(x => x.Repository).Must(Project.IsRepository).When(x => string.IsNullOrWhiteSpace(x.LocalPath) && !(string.IsNullOrWhiteSpace(x.Repository) && !string.IsNullOrWhiteSpace(x.Name))).WithMessage("Enter a GitHub repository as owner/name.");
         RuleFor(x => x.Goal).NotEmpty().MaximumLength(Project.GoalLimit);
     }
 }

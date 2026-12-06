@@ -9,7 +9,7 @@ public sealed class CreatePlanCommandHandler(IDeliveryStore store) : ICommandHan
     public async ValueTask<WorkspaceState> Handle(CreatePlanCommand request, CancellationToken ct)
     {
         var state = await store.CurrentAsync(request.ProjectId, request.Version, ct);
-        state.Board.Propose(request.Tasks);
+        AgentBrief.Propose(state, request.Tasks);
         return await store.SaveAsync(state, ct);
     }
 }

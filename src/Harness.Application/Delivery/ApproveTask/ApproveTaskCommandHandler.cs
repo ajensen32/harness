@@ -4,17 +4,19 @@ using Harness.Application.Workspace;
 
 namespace Harness.Application.Delivery.ApproveTask;
 
-public sealed class ApproveTaskCommandHandler(IDeliveryStore store, ILocalWorkspace local) : ICommandHandler<ApproveTaskCommand, WorkspaceState>
+public sealed class ApproveTaskCommandHandler(IDeliveryStore store, ICloudTasks cloud) : ICommandHandler<ApproveTaskCommand, WorkspaceState>
 {
-    public async ValueTask<WorkspaceState> Handle(ApproveTaskCommand request, CancellationToken ct)
+    public async ValueTask<WorkspaceState> Handle(ApproveTaskCommand r, CancellationToken ct)
     {
-        var state = await store.CurrentAsync(request.ProjectId, request.Version, ct);
-        var cloud = request.Target.EndsWith("-cloud", StringComparison.Ordinal);
-        if (state.Project.LocalOnly && cloud) throw new DeliveryConflict("Local-only projects cannot be sent to cloud workers.");
-        var checkout = state.Project.LocalPath is string path ? await local.InspectAsync(path, ct) : null;
-        if (checkout != null && cloud && !string.Equals(checkout.Repository, state.Project.Repository, StringComparison.OrdinalIgnoreCase))
-            throw new DeliveryConflict("The origin changed. Verify the repository before dispatch.");
-        state.Board.Approve(request.ItemId, request.Target, checkout?.Revision, checkout?.Branch, request.Environment);
+        var state = await store.CurrentAsync(r.ProjectId, r.Version, ct);
+        AgentBrief.CheckIdentity(state.Board, r.Account);
+        var item = state.Board.Find(r.ItemId);
+        var repo = AgentBrief.Repository(state, item);
+        if (state.Project.LocalOnly && repo == state.Project.Repository) throw new DeliveryConflict("Select a linked GitHub repository.");
+        var remote = await cloud.ResolveAsync(repo, r.Account, ct);
+        if (state.Board.Context?.Account is not { Length: > 0 })
+            state.Board.Configure((state.Board.Context ?? new(state.Project.Name.Length > 0 ? state.Project.Name : state.Project.Repository, "", "", [])) with { Account = r.Account });
+        state.Board.Approve(item.Id, r.Model, r.Account, remote.RepositoryId, remote.Sha, remote.Branch);
         return await store.SaveAsync(state, ct);
     }
 }

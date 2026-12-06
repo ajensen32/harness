@@ -1,5 +1,7 @@
 using Mediator;
+using Harness.Domain.Delivery;
+using Harness.Application.Workspace;
 
 namespace Harness.Application.Delivery.RecordDecision;
 
-public sealed record RecordDecisionCommand(Guid ProjectId, long Version, string Text) : ICommand<WorkspaceState>;
+public sealed record RecordDecisionCommand(Guid ProjectId, long Version, string Text, Guid? QuestionId = null) : ICommand<WorkspaceState>;

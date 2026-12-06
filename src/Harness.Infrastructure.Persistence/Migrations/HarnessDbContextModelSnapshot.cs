@@ -42,6 +42,13 @@ namespace Harness.Infrastructure.Persistence.Migrations
                     b.Property<string>("LocalPath")
                         .HasColumnType("text");
 
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue("");
+
                     b.Property<string>("Repository")
                         .IsRequired()
                         .HasMaxLength(140)
@@ -49,9 +56,9 @@ namespace Harness.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Repository")
+                    b.HasIndex("Repository", "Name")
                         .IsUnique()
-                        .HasDatabaseName("ux_projects_repository");
+                        .HasDatabaseName("ux_projects_repository_name");
 
                     b.ToTable("Projects");
                 });

@@ -6,26 +6,42 @@ public sealed class WorkItem
     public required string Title { get; init; }
     public required string Scope { get; init; }
     public required string Acceptance { get; init; }
+    public string? Repository { get; init; }
+    public string[] Files { get; init; } = [];
+    public string Exclusions { get; init; } = "";
     public int Revision { get; init; }
     public Guid[] Dependencies { get; set; } = [];
     public string State { get; internal set; } = "Draft";
     public string? Target { get; internal set; }
+    public string? Model { get; internal set; }
+    public string? Account { get; internal set; }
+    public long RepositoryId { get; internal set; }
     public string? BaseRevision { get; internal set; }
     public string? BaseBranch { get; internal set; }
-    public string? Environment { get; internal set; }
     public DateTimeOffset? ApprovedAt { get; internal set; }
     public DateTimeOffset? StartedAt { get; private set; }
     public DateTimeOffset? CompletedAt { get; internal set; }
-    public string? Worktree { get; private set; }
-    public string? Branch { get; private set; }
     public string? RemoteId { get; private set; }
     public string? Result { get; private set; }
     public string? Evidence { get; private set; }
+    public string? Head { get; private set; }
+    public bool Verified { get; private set; }
+    public bool Integrated { get; private set; }
+    public string? Review { get; private set; }
     public int? PullNumber { get; private set; }
+    public DateTimeOffset? CheckedAt { get; private set; }
+    public int? AttentionMinutes { get; internal set; }
 
     internal void Require(params string[] allowed)
     {
-        if (!allowed.Contains(State)) throw new DeliveryConflict($"Action unavailable while task is {State}.");
+        if (!allowed.Contains(State)) throw new DeliveryConflict("Action unavailable while task is " + State + ".");
+    }
+
+    public void RecordAttention(int minutes)
+    {
+        Require("Accepted", "Cancelled", "Superseded");
+        if (minutes is < 0 or > 100000) throw new DeliveryConflict("Enter valid active minutes.");
+        AttentionMinutes = minutes;
     }
 
     public void Start()
@@ -35,26 +51,48 @@ public sealed class WorkItem
         State = "Running";
     }
 
-    public void Attach(string? path, string? branch, string? remote)
+    public void Attach(string id)
     {
         Require("Running");
-        Worktree = path;
-        Branch = branch;
-        RemoteId = remote;
+        if (string.IsNullOrWhiteSpace(id)) throw new DeliveryConflict("Missing remote identifier.");
+        RemoteId = id;
+        State = "Remote";
     }
 
-    public void Report(string result, string? evidence = null, int? pull = null, bool pending = false)
+    public void Reconnect()
     {
-        Require("Running", "Remote", "Review", "Blocked");
+        Require("Blocked");
+        if (RemoteId == null || Account == null || Target != "copilot-cloud")
+            throw new DeliveryConflict("No recoverable task identifier.");
+        State = "Remote";
+    }
+
+    public void Progress(string result)
+    {
+        Require("Remote");
         Result = result;
+        CheckedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void Report(int pull, string head, string evidence, bool verified, bool integrated, string? review = null)
+    {
+        Require("Remote", "Review", "Accepted");
+        if (PullNumber.HasValue && PullNumber != pull) throw new DeliveryConflict("This is a different pull request.");
+        if (State == "Accepted" && head != Head) throw new DeliveryConflict("The accepted commit changed. Review a new plan.");
+        Review = review ?? (head == Head ? Review : null);
+        Head = head;
+        PullNumber = pull;
+        Verified = verified;
+        Integrated = integrated;
         Evidence = evidence;
-        PullNumber = pull ?? PullNumber;
-        State = pending ? "Remote" : "Review";
+        CheckedAt = DateTimeOffset.UtcNow;
+        Result = verified ? "Verification passed" : "Verification incomplete";
+        if (State != "Accepted") State = "Review";
     }
 
     public void Block(string message)
     {
-        Require("Running", "Remote");
+        Require("Running", "Remote", "Queued");
         Result = message;
         State = "Blocked";
     }

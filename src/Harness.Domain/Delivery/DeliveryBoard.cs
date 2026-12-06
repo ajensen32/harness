@@ -1,10 +1,47 @@
 namespace Harness.Domain.Delivery;
 
-public sealed record Entry(string Role, string Text, DateTimeOffset At);
-public sealed record Proposal(string Title, string Scope, string Acceptance, int[] DependsOn);
-
 public sealed class DeliveryBoard
 {
+    [System.Text.Json.Serialization.JsonInclude]
+    public ProjectContext? Context { get; private set; }
+    public List<Question> Questions { get; init; } = [];
+
+    public void Configure(ProjectContext context)
+    {
+        context.Validate();
+        if (Context?.Account.Length > 0 && !string.Equals(Context.Account, context.Account, StringComparison.OrdinalIgnoreCase))
+            throw new DeliveryConflict("This project is already bound to another GitHub identity.");
+        if ((Context?.Knowledge ?? "") != context.Knowledge ||
+            !(Context?.Repositories ?? []).SequenceEqual(context.Repositories) ||
+            !(Context?.Skills ?? []).SequenceEqual(context.Skills ?? []))
+            Invalidate();
+        Context = context;
+        Record("Settings", $"Project updated · {context.Name} · {context.Autonomy}");
+    }
+
+    public void Ask(string text, string? recommendation)
+    {
+        var prior = Questions.LastOrDefault(q => q.Text == text && q.Answer != null && !q.Automatic && q.AnswerRevision == Revision);
+        var reuse = Context is { Autonomy: "Delegated", ReuseAnswers: true, Paused: false } &&
+            prior != null && Decisions.LastOrDefault() == text + "\n" + prior.Answer;
+        Questions.Add(new(Guid.NewGuid(), text, DateTimeOffset.UtcNow, reuse ? prior!.Answer : null, recommendation, reuse));
+        if (reuse) Record("Handled automatically", text + "\n" + prior!.Answer);
+    }
+
+    public void Answer(Guid id, string answer)
+    {
+        var index = Questions.FindIndex(q => q.Id == id && q.Answer == null);
+        if (index < 0) throw new DeliveryConflict("Question already answered or unavailable.");
+        Decide(Questions[index].Text + "\n" + answer);
+        Questions[index] = Questions[index] with { Answer = answer, AnswerRevision = Revision };
+    }
+
+    private void Invalidate()
+    {
+        Revision++;
+        foreach (var item in Items.Where(x => x.State is "Draft" or "Queued")) item.State = "Superseded";
+    }
+
     public List<Entry> History { get; init; } = [];
     public List<string> Decisions { get; init; } = [];
     public List<WorkItem> Items { get; init; } = [];
@@ -17,8 +54,7 @@ public sealed class DeliveryBoard
     {
         if (string.IsNullOrWhiteSpace(text)) throw new DeliveryConflict("A decision needs text.");
         Decisions.Add(text.Trim());
-        Revision++;
-        foreach (var item in Items.Where(x => x.State is "Draft" or "Queued")) item.State = "Superseded";
+        Invalidate();
         Record("Decision", text);
         Evaluate();
     }
@@ -32,11 +68,13 @@ public sealed class DeliveryBoard
             if (task == null || string.IsNullOrWhiteSpace(task.Title) || task.Title.Length > 180 ||
                 string.IsNullOrWhiteSpace(task.Scope) || task.Scope.Length > 4000 ||
                 string.IsNullOrWhiteSpace(task.Acceptance) || task.Acceptance.Length > 2000 ||
+                task.Files?.Length > 80 || task.Files?.Any(p => !ProjectContext.SafePath(p)) == true || task.Exclusions?.Length > 2000 ||
                 task.DependsOn == null || task.DependsOn.Any(n => n < 1 || n > batch.Count))
                 throw new DeliveryConflict("Each task needs a title, scope, acceptance check and only earlier dependencies.");
             batch.Add(new WorkItem
             {
                 Title = task.Title, Scope = task.Scope, Acceptance = task.Acceptance, Revision = Revision,
+                Repository = task.Repository, Files = task.Files ?? [], Exclusions = task.Exclusions ?? "",
                 Dependencies = task.DependsOn.Distinct().Select(n => batch[n - 1].Id).ToArray()
             });
         }
@@ -46,35 +84,35 @@ public sealed class DeliveryBoard
     public WorkItem Find(Guid id) => Items.SingleOrDefault(x => x.Id == id)
         ?? throw new DeliveryConflict("Unknown work item.");
 
-    public void Approve(Guid id, string target, string? revision, string? branch, string? environment)
+    public void Approve(Guid id, string model, string account, long repositoryId, string revision, string branch)
     {
         var task = Find(id);
         task.Require("Draft");
-        if (task.Revision != Revision) throw new DeliveryConflict("The project decisions changed.");
-        if (task.Dependencies.Any(x => Find(x).State != "Accepted"))
-            throw new DeliveryConflict("Accept and integrate the prerequisite changes first.");
-        if (target is not ("copilot" or "codex" or "copilot-cloud" or "codex-cloud" or "manual"))
-            throw new DeliveryConflict("Select an execution provider.");
-        if (target == "codex-cloud" && string.IsNullOrWhiteSpace(environment))
-            throw new DeliveryConflict("Choose the Codex Cloud environment for this repository.");
-        if (!target.EndsWith("-cloud") && string.IsNullOrWhiteSpace(revision))
-            throw new DeliveryConflict("Local worktrees require a Git checkout with a commit.");
-        task.Target = target;
+        if (Context?.Paused == true || task.Revision != Revision || task.Dependencies.Any(x => !Find(x).Integrated || Find(x).State != "Accepted"))
+            throw new DeliveryConflict("Check pause, current decisions and integrated prerequisites.");
+        if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(model) || repositoryId <= 0 ||
+            string.IsNullOrWhiteSpace(revision) || string.IsNullOrWhiteSpace(branch) || task.Files.Length == 0)
+            throw new DeliveryConflict("Approval requires an identity, model, commit, branch and file list.");
+        task.Target = "copilot-cloud";
+        task.Model = model;
+        task.Account = account;
+        task.RepositoryId = repositoryId;
         task.BaseRevision = revision;
         task.BaseBranch = branch;
-        task.Environment = environment;
         task.State = "Queued";
         task.ApprovedAt = DateTimeOffset.UtcNow;
-        Record("Approval", $"{task.Title} · {target}");
+        Record("Approval", $"{task.Title} · {model} · {revision}");
     }
 
-    public void Review(Guid id, string action, string? note)
+    public void Review(Guid id, string action, string? note, int? minutes = null)
     {
         var task = Find(id);
+        task.AttentionMinutes = minutes ?? task.AttentionMinutes;
         switch (action)
         {
             case "accept":
                 task.Require("Review");
+                if (!task.Verified || task.Head == null) throw new DeliveryConflict("Verify the pull request and required checks first.");
                 if (task.Revision != Revision) throw new DeliveryConflict("Decisions changed. Request a revised task.");
                 task.State = "Accepted";
                 task.CompletedAt = DateTimeOffset.UtcNow;
@@ -90,7 +128,7 @@ public sealed class DeliveryBoard
                 var replacement = new WorkItem
                 {
                     Title = task.Title, Scope = task.Scope + "\nCorrection: " + note, Acceptance = task.Acceptance,
-                    Dependencies = task.Dependencies, Revision = Revision
+                    Dependencies = task.Dependencies, Revision = Revision, Files = task.Files, Repository = task.Repository, Exclusions = task.Exclusions
                 };
                 Items.Add(replacement);
                 foreach (var other in Items.Where(x => x.State == "Draft"))

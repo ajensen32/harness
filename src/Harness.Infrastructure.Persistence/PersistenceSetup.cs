@@ -12,6 +12,7 @@ public static class PersistenceSetup
     public static IServiceCollection AddPersistence(this IServiceCollection services, string connection)
     {
         services.AddDbContext<HarnessDbContext>(o => o.UseNpgsql(connection));
+        services.AddScoped<IOverviewStore, OverviewStore>();
         services.AddScoped<IDeliveryStore, DeliveryStore>();
         return services.AddScoped<IProjectStore, ProjectStore>();
     }
