@@ -45,4 +45,34 @@ public class DeliveryBoardTests
         board.Review(board.Items[2].Id, "revise", "fix again");
         Assert.Single(board.Inbox);
     }
+
+    [Fact]
+    public void ImprovementUsesNewEvidenceAndSeparatesWorkers()
+    {
+        var board = new DeliveryBoard();
+        void Block(string target)
+        {
+            board.Propose([TaskFor("Small implementation")]);
+            var item = board.Items.Last();
+            board.Approve(item.Id, target, "revision", "main", null);
+            item.Start();
+            item.Block("No worktree changes were found. Agent response: private fixture");
+            board.Evaluate();
+        }
+        Block("codex");
+        Block("copilot");
+        Assert.Empty(board.Inbox);
+        Block("codex");
+        var suggestion = Assert.Single(board.Inbox);
+        Assert.Contains("codex", suggestion.Reason);
+        Assert.Contains("worktree", suggestion.Proposal);
+        Assert.DoesNotContain("private fixture", suggestion.Proposal);
+        board.Inbox[0] = suggestion with { Dismissed = true };
+        board.Evaluate();
+        Assert.Single(board.Inbox);
+        Block("codex");
+        Assert.Single(board.Inbox);
+        Block("codex");
+        Assert.Equal(2, board.Inbox.Count);
+    }
 }

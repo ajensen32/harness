@@ -54,7 +54,7 @@ A board distinguishes business decisions from recent conversation. Each planning
 
 The hosted worker checks active boards every four seconds when idle. It awaits each implementation in turn. A Codex Cloud job can continue remotely while another job starts. The worker checks pending remote jobs about once per minute when available. It persists Running before creating a worktree or submitting a job and checkpoints returned IDs. A restart blocks interrupted Running items for human reconciliation. It does not replay an ambiguous submission. There is no exactly-once guarantee across a network failure.
 
-Local worktrees use the approved commit and a new branch per task. Git checks for a changed base. Review can read a tracked diff or GitHub PR evidence. A matching Copilot PR URL triggers a GitHub read. Acceptance is a human record. No merge or integration happens in Harness. The Inbox applies a simple rule to blocked and superseded work.
+Local worktrees use the approved commit and a new branch per task. Git checks for a changed base. Review can read a tracked diff or GitHub PR evidence. A matching Copilot PR URL triggers a GitHub read. Acceptance is a human record. No merge or integration happens in Harness. The Inbox evaluates state changes locally. It groups blocked or superseded tasks by worker and outcome, consumes each task ID once, and suggests a corrective check for recurring patterns. No periodic model call is needed.
 
 ## AI and identity
 

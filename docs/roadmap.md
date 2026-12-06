@@ -19,5 +19,5 @@ The personal Codex planning and local worktree flow has been exercised with a sy
 
 - Local skills and MCP server names are an inventory. Tool availability varies with provider, host configuration and policy. Desktop-only plugins are not replicated to the cloud.
 - The scheduler saves remote IDs. Copilot sessions currently wait for a result in the host process. Inspect an interrupted session manually before creating a revision.
-- The first inbox rule creates one suggestion per project. Automated model evaluation, proposed fixes backed by replay data and richer trend metrics are future work.
+- The Inbox groups repeated outcomes by worker and supplies suggested checks with supporting tasks. Automatic replay, model evaluation and trend analysis across projects are future work.
 - No automatic merging, worktree cleanup, external deployment, background work while the host sleeps or employer access policy enforcement. Account selection remains the operator's responsibility.

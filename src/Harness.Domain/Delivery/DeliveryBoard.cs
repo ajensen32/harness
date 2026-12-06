@@ -2,7 +2,6 @@ namespace Harness.Domain.Delivery;
 
 public sealed record Entry(string Role, string Text, DateTimeOffset At);
 public sealed record Proposal(string Title, string Scope, string Acceptance, int[] DependsOn);
-public sealed record Improvement(string Reason, string Proposal, DateTimeOffset At, bool Dismissed = false);
 
 public sealed class DeliveryBoard
 {
@@ -103,14 +102,7 @@ public sealed class DeliveryBoard
         Evaluate();
     }
 
-    public void Evaluate()
-    {
-        var count = Items.Count(i => i.State is "Blocked" or "Superseded");
-        if (count < 2 || Inbox.Count != 0) return;
-        Inbox.Add(new($"Observed {count} blocked or superseded tasks.",
-            "Compare their scopes and execution evidence. Add a preflight check for the repeated failure, then replay the affected cases.",
-            DateTimeOffset.UtcNow));
-    }
+    public void Evaluate() => Inbox.AddRange(Improvement.Suggest(Items, Inbox).ToArray());
 }
 
 public sealed class DeliveryConflict(string message) : Exception(message);
