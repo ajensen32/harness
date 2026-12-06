@@ -1,3 +1,7 @@
+using Harness.Application.Agents.Improver;
+using Harness.Application.Delivery.AI;
+using Harness.Application.Delivery.AI.Primary;
+using Harness.Application.Delivery.AI.DeveloperProxy;
 using Harness.Application.Workspace.PickFolder;
 using Harness.Application.Delivery;
 using Harness.Application.Workspace;
@@ -16,6 +20,16 @@ using Mediator;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddProblemDetails();
 builder.Services.AddScoped<ExecutionService>();
+builder.Services.AddScoped<PrimaryAgent>();
+builder.Services.AddScoped<PlanRevision>();
+builder.Services.AddScoped<ProxyAgent>();
+builder.Services.AddScoped<RequestRunner>();
+builder.Services.AddHostedService<RequestWorker>();
+builder.Services.AddScoped<ImproverService>();
+builder.Services.AddSingleton<ImproverActivity>();
+builder.Services.AddHostedService<AgentWorker>();
+builder.Services.AddSingleton<IAgentToolPreferences, LocalAgentToolPreferences>();
+builder.Services.AddSingleton<IAgentTools, CopilotAgentTools>();
 builder.Services.AddSingleton<ICloudTasks, CloudTasks>();
 builder.Services.AddSingleton<ToolApprovals>();
 builder.Services.AddSingleton<ActiveTurns>();
@@ -66,6 +80,7 @@ await app.Services.MigrateAsync();
 app.MapGet("/health", () => Results.Ok());
 app.MapProjects();
 app.MapDelivery();
+app.MapAgents();
 app.MapPost("/api/folder", (PickFolderCommand message, IMediator mediator, CancellationToken ct) =>
     mediator.Send(message, ct));
 app.MapGet("/api/repositories", async (string? folder, bool? github, IMediator mediator, CancellationToken ct) =>

@@ -1,3 +1,6 @@
+import { Dialog } from '../Dialog'
+import { Wrench } from 'lucide-react'
+import { ToolPicker } from './ToolPicker'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Mic, Paperclip, Square, X } from 'lucide-react'
 import type { Model } from './api'
@@ -13,6 +16,8 @@ type Speech = {
 }
 type Attachment = { name: string; mime: string; data: string }
 type Props = {
+  projectId: string
+  account: string
   text: string
   write: (value: string) => void
   models: Model[]
@@ -49,6 +54,8 @@ async function read(file: File): Promise<Attachment> {
 }
 
 export function Composer({
+  projectId,
+  account,
   text,
   write,
   models,
@@ -62,7 +69,8 @@ export function Composer({
   canSteer,
   steering
 }: Props) {
-  const [mode, setMode] = useState('Ask')
+  const [tools, showTools] = useState(false)
+  const mode = 'Auto'
   const [effort, setEffort] = useState('')
   const [files, attach] = useState<Attachment[]>([])
   const [error, fail] = useState('')
@@ -169,7 +177,7 @@ export function Composer({
         )}
         <textarea
           aria-label="Project message"
-          maxLength={12000}
+          maxLength={60000}
           value={text}
           disabled={!!busy && !chatting}
           placeholder={
@@ -222,16 +230,20 @@ export function Composer({
           >
             {recording ? <Square /> : <Mic />}
           </button>
-          <select
+          <button
+            className="icon"
+            aria-label="Configure tools"
+            title="Configure tools"
             disabled={!!busy}
-            aria-label="Chat mode"
-            value={mode}
-            onChange={(e) => setMode(e.target.value)}
+            onClick={() => showTools(true)}
           >
-            {['Ask', 'Investigate', 'Plan', 'Improve'].map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
+            <Wrench />
+          </button>
+          {tools && (
+            <Dialog title="Configure tools" close={() => showTools(false)}>
+              <ToolPicker projectId={projectId} account={account} disabled={!!busy} />
+            </Dialog>
+          )}
           <select
             disabled={!!busy}
             aria-label="Model"
@@ -263,16 +275,17 @@ export function Composer({
               ))}
             </select>
           )}
-          <select
-            aria-label="Autonomy"
-            disabled={!!busy}
-            value={autonomy}
-            onChange={(e) => level(e.target.value)}
-          >
-            <option>Supervised</option>
-            <option>Shadow</option>
-            <option>Delegated</option>
-          </select>
+          <label className="proxy-switch" title="Delegate workflow decisions within project authority">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label="Workflow autonomy"
+              disabled={!!busy}
+              checked={autonomy === 'Delegated'}
+              onChange={(e) => level(e.target.checked ? 'Delegated' : 'Supervised')}
+            />{' '}
+            Autonomy
+          </label>
           {busy === 'chat' ? (
             <>
               <button className="stop" aria-label="Stop turn" onClick={stop}>
@@ -284,12 +297,7 @@ export function Composer({
               </button>
             </>
           ) : (
-            <button
-              className="primary send"
-              disabled={disabled}
-              aria-label={mode === 'Ask' ? 'Ask agent' : 'Send ' + mode}
-              onClick={submit}
-            >
+            <button className="primary send" disabled={disabled} aria-label="Ask agent" onClick={submit}>
               <ArrowUp />
             </button>
           )}

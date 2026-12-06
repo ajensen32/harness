@@ -4,7 +4,10 @@ namespace Harness.Domain.Delivery;
 
 public sealed record Question(Guid Id, string Text, DateTimeOffset Created, string? Answer = null,
     string? Recommendation = null, bool Automatic = false, int? AnswerRevision = null,
-    string Kind = "text", string[]? Options = null, bool AllowOther = false)
+    string Kind = "text", string[]? Options = null, bool AllowOther = false,
+    Guid? RequestId = null, string? Context = null, string? Why = null, string? Impact = null,
+    string Category = "business", bool ProxyChecked = false, string? ProxyNote = null,
+    bool Deferred = false, string[]? Clarifications = null, int Version = 1)
 {
     public string Resolve(string text, string[]? selections, string? other)
     {

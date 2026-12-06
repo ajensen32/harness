@@ -3,6 +3,22 @@ namespace Harness.Domain.Delivery;
 public sealed class WorkItem
 {
     public Guid Id { get; init; } = Guid.NewGuid();
+    public Guid? RequestId { get; init; }
+    public Guid? PreviousId { get; internal set; }
+    public int PlanVersion { get; internal set; } = 1;
+    public string[] RequirementIds { get; init; } = [];
+    public string? Approach { get; init; }
+    public string? Risks { get; init; }
+    public string? Rollback { get; init; }
+    public string[] Changes { get; init; } = [];
+    public string? Contracts { get; init; }
+    public string[] Validation { get; init; } = [];
+    public string[] FileActions { get; init; } = [];
+    public string? SentBrief { get; set; }
+    public string? ProxyNote { get; set; }
+    public bool ProxyApproved { get; internal set; }
+    public bool Stale { get; internal set; }
+    public string? ReviewDisposition { get; set; }
     public required string Title { get; init; }
     public required string Scope { get; init; }
     public required string Acceptance { get; init; }
@@ -79,6 +95,7 @@ public sealed class WorkItem
         Require("Remote", "Review", "Accepted");
         if (PullNumber.HasValue && PullNumber != pull) throw new DeliveryConflict("This is a different pull request.");
         if (State == "Accepted" && head != Head) throw new DeliveryConflict("The accepted commit changed. Review a new plan.");
+        if (head != Head) ReviewDisposition = null;
         Review = review ?? (head == Head ? Review : null);
         Head = head;
         PullNumber = pull;

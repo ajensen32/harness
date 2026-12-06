@@ -1,8 +1,12 @@
+import { ToolPicker } from '../delivery/ToolPicker'
+import type { Summary } from '../overview/Overview'
 import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { api, useInventory } from '../delivery/api'
 
-export function Runtime({ projectId }: { projectId: string }) {
+export function Runtime({ projectId, projects = [] }: { projectId: string; projects?: Summary[] }) {
+  const [selected, choose] = useState(projectId)
+  const target = projects.find((p) => p.id === selected) ?? projects[0]
   const [signing, sign] = useState(false)
   async function login() {
     sign(true)
@@ -60,7 +64,9 @@ export function Runtime({ projectId }: { projectId: string }) {
               <pre>copilot login</pre>
             </details>
             <div className="row">
-              <span role="status">{status}</span>
+              <span role="status" aria-label="Runtime check">
+                {status}
+              </span>
               <button onClick={check}>Check runtime</button>
             </div>
             <p className="small">
@@ -94,6 +100,21 @@ export function Runtime({ projectId }: { projectId: string }) {
           </>
         )}
       </section>
+      {target && (
+        <section className="panel">
+          <label>
+            Project tools and MCP connections
+            <select value={target.id} onChange={(e) => choose(e.target.value)}>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} · {p.account || 'Unbound'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <ToolPicker key={target.id} projectId={target.id} account={target.account || data?.login || ''} />
+        </section>
+      )}
     </>
   )
 }

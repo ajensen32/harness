@@ -31,7 +31,11 @@ internal static class ChatStream
             await response.Body.FlushAsync(ct);
         }
 
-        using var abort = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        // A tab refresh drops the response stream. Only Stop, host shutdown or timeout cancels an Auto turn.
+        var lifetime = http.RequestServices.GetRequiredService<IHostApplicationLifetime>();
+        using var abort = CancellationTokenSource.CreateLinkedTokenSource(
+            message.Mode == "Auto" ? lifetime.ApplicationStopping : ct, turn.StopToken);
+        abort.CancelAfter(TimeSpan.FromMinutes(5));
         async Task<WorkspaceState> Execute()
         {
             try { return await mediator.Send(message with { Turn = turn }, abort.Token); }
@@ -58,7 +62,7 @@ internal static class ChatStream
         }
         finally
         {
-            await abort.CancelAsync();
+            if (message.Mode != "Auto") await abort.CancelAsync();
             await ((Task)run).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             turns.Finish(message.ProjectId, turn);
         }

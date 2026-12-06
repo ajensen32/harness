@@ -4,7 +4,7 @@ Accepted. Project names disambiguate registrations that share the same normalize
 
 Each area has its own store contract and EF implementation. Keep one `HarnessDbContext` and separate entity configurations. Read-only views use untracked queries. Writes check database constraints and the original version. Follow the [store template](../templates/persistence.md).
 
-A JSONB board is a simple single-user transaction boundary. It means unrelated board updates can conflict. Overview currently reads boards into the host and returns projections. Normalize links, run attempts and the overview projection before concurrent hosts or large-scale scheduling. A single worker serializes writers across linked repositories today.
+A JSONB board is a simple single-user transaction boundary. It means unrelated board updates can conflict. Overview currently reads boards into the host and returns projections. History and agent runs use [a separate journal](0006-delegated-workflow.md). Normalize links, attempts and overview projections before concurrent hosting. A single worker serializes writers across linked repositories today.
 
 For rollback, stop dispatch and reconcile existing remote IDs first. Back up the local database. Before downgrading NamedApplications, identify duplicate primary repositories and preserve names. A downgrade recreates the old unique index and cannot represent every new registration. Prefer restoring the pre-upgrade backup after saving any new review data.
 

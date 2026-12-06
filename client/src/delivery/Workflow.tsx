@@ -6,7 +6,8 @@ import {
   Wrench,
   CircleDot,
   GitPullRequest,
-  ArrowRight
+  ArrowRight,
+  ArrowUpRight
 } from 'lucide-react'
 import type { BoardData, LiveTurn, Step } from './api'
 
@@ -55,14 +56,16 @@ export function Timeline({ steps, live = false }: { steps: Step[]; live?: boolea
 export function Workflow({
   board,
   turn,
-  plan
+  plan,
+  onInspect
 }: {
   board: BoardData['board']
   turn?: LiveTurn
   plan: () => void
+  onInspect?: (id: string) => void
 }) {
   const latest = board.history.findLast((m) => m.steps?.length)
-  const tasks = board.items.filter((t) => !['Superseded', 'Cancelled', 'Accepted'].includes(t.state))
+  const tasks = board.items
   const [seconds, tick] = useState(0)
   const start = turn?.messages[0]?.at
   useEffect(() => {
@@ -94,7 +97,7 @@ export function Workflow({
         <>
           <h3>Delivery · {tasks.length}</h3>
           {tasks.map((t) => (
-            <button key={t.id} className="work-link" onClick={plan}>
+            <button key={t.id} className="work-link" onClick={() => (onInspect ? onInspect(t.id) : plan())}>
               {t.pullNumber ? <GitPullRequest /> : <CircleDot />}
               <span>
                 {t.title}
@@ -103,7 +106,7 @@ export function Workflow({
                   {t.result ? ' · ' + t.result : ''}
                 </small>
               </span>
-              <ArrowRight />
+              {onInspect ? <ArrowUpRight aria-label="Open implementation plan" /> : <ArrowRight />}
             </button>
           ))}
         </>

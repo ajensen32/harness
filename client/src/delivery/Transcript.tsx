@@ -23,16 +23,23 @@ export function Transcript({
   locked: boolean
   renderQuestion: (id: string) => React.ReactNode
   turn?: LiveTurn
-  plan: () => void
+  plan: (requestId?: string) => void
 }) {
   const list = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const [away, setAway] = useState(false)
   const messages = history.filter((m) => m.role !== 'Settings').concat(turn?.messages || [])
   const partial = turn?.answer.trimStart().toUpperCase() || ''
-  const structured = ['QUESTION:', 'SCREENSHOT:'].some(
-    (tag) => tag.startsWith(partial) || partial.startsWith(tag)
-  )
+  const structured = [
+    'QUESTION:',
+    'SCREENSHOT:',
+    'PLAN:',
+    'AMEND:',
+    'CLARIFY:',
+    'RESOLVE:',
+    '```JSON',
+    '{"SUMMARY"'
+  ].some((tag) => tag.startsWith(partial) || partial.startsWith(tag))
   const last = turn?.steps.at(-1)
   const started = turn?.messages[0]?.at
   useLayoutEffect(() => {
@@ -67,8 +74,8 @@ export function Transcript({
           <div className="starter">
             <h2>What are we working on?</h2>
             <p>
-              Describe a change, paste a ticket or ask a question. Choose Plan when you’re ready to review
-              files and tests.
+              Describe a change, paste a ticket or ask a question. Copilot will answer, ask for a decision or
+              prepare a plan with files and tests.
             </p>
           </div>
         )}
@@ -88,7 +95,7 @@ export function Transcript({
             {m.captureUrl && <CaptureButtons url={m.captureUrl} {...{ submit, locked }} />}
             {m.questionIds?.map(renderQuestion)}
             {m.role === 'Planner' && (
-              <button className="plan-link" onClick={plan}>
+              <button className="plan-link" onClick={() => plan(m.requestId)}>
                 Review work plan <ArrowRight />
               </button>
             )}

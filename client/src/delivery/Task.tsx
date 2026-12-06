@@ -11,9 +11,10 @@ type Props = {
   submit: Submit
   model: string
   account: string
+  onInspect?: (id: string) => void
 }
 
-export function Task({ item, index, state, locked, submit, model, account }: Props) {
+export function Task({ item, index, state, locked, submit, model, account, onInspect }: Props) {
   const [note, setNote] = useState('')
   const [minutes, setMinutes] = useState('')
   const [cloud, setCloud] = useState('')
@@ -21,12 +22,16 @@ export function Task({ item, index, state, locked, submit, model, account }: Pro
   const repo = item.repository || state.project.repository
   const draft = item.state === 'Draft'
   const deps = item.dependencies.map((id) => state.board.items.find((t) => t.id === id))
-  const ready = deps.every((t) => t?.state === 'Accepted' && t.integrated)
-  const stale = state.board.revision !== item.revision
+  const ready =
+    (!item.requestId || state.board.requests?.find((r) => r.id === item.requestId)?.status === 'Delivery') &&
+    deps.every((t) => t?.state === 'Accepted' && t.integrated)
+  const stale = item.stale || state.board.revision !== item.revision
   const login = account || identity
   const selected = cloud || model
   const review = (action: string) =>
-    submit('review', { itemId: item.id, action, note, minutes: minutes === '' ? null : Number(minutes) })
+    item.requestId && action === 'revise'
+      ? submit('amend', { itemId: item.id, note })
+      : submit('review', { itemId: item.id, action, note, minutes: minutes === '' ? null : Number(minutes) })
   return (
     <details className="task" open={!['Cancelled', 'Superseded', 'Accepted'].includes(item.state)}>
       <summary>
@@ -35,16 +40,53 @@ export function Task({ item, index, state, locked, submit, model, account }: Pro
         <span className="badge">{item.state}</span>
       </summary>
       <p className="path">
-        {repo} · revision {item.revision} {item.model} {item.baseRevision?.slice(0, 10)}
+        {repo} · plan {item.planVersion ?? item.revision} · {item.state} {item.model}{' '}
+        {item.baseRevision?.slice(0, 10)}
       </p>
+      {onInspect && (
+        <button className="subtle" onClick={() => onInspect(item.id)}>
+          Open this plan and its evidence
+        </button>
+      )}
+      {!!item.requirementIds?.length && (
+        <p className="small">Requirements · {item.requirementIds.join(', ')}</p>
+      )}
       <Markdown text={item.scope} />
-      {item.files?.length > 0 && (
+      {item.approach && (
+        <>
+          <strong>Approach and assumptions</strong>
+          <Markdown text={item.approach} />
+        </>
+      )}
+      {!!item.changes?.length && (
+        <>
+          <strong>Ordered changes</strong>
+          <ol>
+            {item.changes.map((change, changeIndex) => (
+              <li key={changeIndex}>{change}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      {!!item.files?.length && (
         <>
           <strong>Approved file scope</strong>
           <pre>{item.files.join('\n')}</pre>
         </>
       )}
       {item.exclusions && <p>Excludes {item.exclusions}</p>}
+      {item.risks && (
+        <p>
+          <strong>Risks · </strong>
+          {item.risks}
+        </p>
+      )}
+      {item.rollback && (
+        <p>
+          <strong>Rollback · </strong>
+          {item.rollback}
+        </p>
+      )}
       <strong>Acceptance check</strong>
       <Markdown text={item.acceptance} />
       {deps.length > 0 && (
@@ -143,6 +185,27 @@ export function Task({ item, index, state, locked, submit, model, account }: Pro
           </button>
         </>
       )}
+      {item.state === 'Accepted' &&
+        !item.integrated &&
+        item.proxyApproved &&
+        item.reviewDisposition?.startsWith('accept · ') &&
+        state.board.context?.autonomy === 'Delegated' &&
+        state.board.context.policy?.delivery === 'Merge' &&
+        state.board.requests?.some((r) => r.id === item.requestId && r.status === 'Completed') && (
+          <button
+            disabled={locked || stale || !item.verified}
+            onClick={() => {
+              if (
+                confirm(
+                  'Mark this draft ready and merge the accepted commit ' + item.head + ' into ' + repo + '?'
+                )
+              )
+                void submit('integrate', { itemId: item.id, head: item.head })
+            }}
+          >
+            Integrate accepted pull request
+          </button>
+        )}
       {item.pullNumber && !stale && (
         <div className="actions wrap">
           <button disabled={locked} onClick={() => submit('inspect', { itemId: item.id })}>

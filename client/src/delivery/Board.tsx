@@ -1,3 +1,6 @@
+import { WorkspaceInspector } from './inspector/WorkspaceInspector'
+import { defaultPolicy } from './Authority'
+import './Decisions.css'
 import { PreviewCapture } from './Screenshots'
 import { QuestionForm } from './QuestionForm'
 import { Transcript } from './Transcript'
@@ -15,11 +18,13 @@ import { ContextEditor } from './ContextEditor'
 import { Dialog } from '../Dialog'
 
 export function Board({
+  focusPlan,
   id,
   initial,
   retain,
   visible
 }: {
+  focusPlan?: string
   id: string
   initial: string
   retain: (id: string, active: boolean) => void
@@ -42,6 +47,10 @@ export function Board({
   const [manual, create] = useState(false)
   const runtime = useInventory(id)
   const [flowOpen, toggleFlow] = useState(false)
+  const [inspector, inspect] = useState<string>()
+  useEffect(() => {
+    if (visible && focusPlan) inspect(focusPlan)
+  }, [visible, focusPlan])
   const [editing, edit] = useState(false)
   const ctrl = useRef<AbortController | null>(null)
   const models = runtime.data?.models || []
@@ -61,11 +70,13 @@ export function Board({
     paused: false
   }
   useEffect(() => () => ctrl.current?.abort(), [])
-  const active = state?.board.items.some((t) => ['Queued', 'Running', 'Remote'].includes(t.state)) ?? false
+  const active =
+    !!state?.board.requests?.some((r) => !['Completed', 'Cancelled', 'Needs attention'].includes(r.status)) ||
+    !!state?.board.items.some((t) => ['Queued', 'Running', 'Remote'].includes(t.state))
   const locked = !!busy || !!state?.board.items.some((t) => t.state === 'Running')
 
   useEffect(() => {
-    if (!visible) return
+    if (!visible || busy) return
     const ctrl = new AbortController()
     const refresh = () =>
       api<BoardData>(encodeURIComponent(id), undefined, ctrl.signal)
@@ -79,7 +90,7 @@ export function Board({
       ctrl.abort()
       clearInterval(timer)
     }
-  }, [id, active, visible])
+  }, [id, active, visible, busy])
 
   const submit: Submit = async (action, payload) => {
     if (!state || locked) return false
@@ -164,6 +175,7 @@ export function Board({
     write('')
     const ok = await submit('chat', {
       text: prompt,
+      sourceKey: crypto.randomUUID(),
       model,
       account,
       mode,
@@ -194,7 +206,7 @@ export function Board({
   const lastReply = board.history.findLast((m) =>
     ['You', 'Copilot', 'Planner', 'Improvement'].includes(m.role)
   )
-  const resume = !questions.length && !!lastReply?.questionIds?.length && !turn && (
+  const resume = !lastReply?.requestId && !questions.length && !!lastReply?.questionIds?.length && !turn && (
     <button
       className="plan-link"
       disabled={locked || !!text || !model || !account}
@@ -228,6 +240,9 @@ export function Board({
       <div className="row project-title">
         <h1>{board.context?.name || projectName(project)}</h1>
         <div className="actions">
+          <button aria-label="Project visibility" onClick={() => inspect('')}>
+            <ListChecks size={16} /> Workflow &amp; plans
+          </button>
           <button disabled={!!busy} onClick={() => edit(true)}>
             Project settings
           </button>
@@ -253,6 +268,7 @@ export function Board({
       <div className="board-layout">
         <aside className={flowOpen ? 'expanded' : ''}>
           <Workflow
+            onInspect={inspect}
             board={board}
             turn={turn}
             plan={() => {
@@ -320,21 +336,60 @@ export function Board({
               renderQuestion={renderQuestion}
               visible={visible && tab === 'Discussion'}
               turn={turn}
-              plan={() => show('Work plan')}
+              plan={(requestId) =>
+                inspect(
+                  board.items.find((t) => t.requestId === requestId && t.state !== 'Superseded')?.id || ''
+                )
+              }
             />
             {resume}
+            {!turn &&
+              board.requests
+                ?.filter(
+                  (r) =>
+                    ['Working', 'Planning', 'Continue', 'Amending', 'Needs attention'].includes(r.status) ||
+                    (r.status === 'Delivery' && r.missingInventory)
+                )
+                .map((r) => (
+                  <div key={r.id} className="decision-progress" role="status">
+                    <strong>{r.status === 'Continue' ? 'Continuing with your answer' : r.status}</strong> ·{' '}
+                    {r.error ||
+                      (r.missingInventory
+                        ? r.requirements.length + ' of ' + r.expectedRequirements + ' features inventoried'
+                        : r.text.slice(0, 85))}{' '}
+                    {(r.status === 'Needs attention' || (r.status === 'Delivery' && r.missingInventory)) && (
+                      <button disabled={locked} onClick={() => submit('retry', { requestId: r.id })}>
+                        Retry
+                      </button>
+                    )}
+                  </div>
+                ))}
             <Composer
+              projectId={id}
+              account={account}
               canSteer={!!turn?.id && !steering}
               steering={steering}
               {...{ text, write, models, model, choose, busy, send }}
-              stop={() => ctrl.current?.abort()}
+              stop={() => {
+                if (turn?.id)
+                  void api('stop', { projectId: id, turnId: turn.id }).catch((e) => fail(e.message))
+              }}
               autonomy={context.autonomy}
-              level={(autonomy) => void submit('context', { context: { ...context, autonomy } })}
+              level={(autonomy) =>
+                void submit('context', {
+                  context: {
+                    ...context,
+                    account: context.account || account,
+                    autonomy,
+                    policy: context.policy ?? defaultPolicy
+                  }
+                })
+              }
             />
             <p className="small policy">
               {context.paused ? 'New dispatches paused. ' : ''}
               {context.autonomy === 'Delegated'
-                ? 'Approved work can receive automatic independent review if enabled in project settings.'
+                ? 'The developer proxy handles permitted decisions. Change its authority in project settings.'
                 : context.autonomy === 'Shadow'
                   ? 'Compare an AI recommendation with your decision. Only you approve work.'
                   : 'You approve each task before it runs in the cloud.'}
@@ -354,7 +409,11 @@ export function Board({
               </p>
               {!board.items.length && <p>Draft a plan in Discussion or add your first task here.</p>}
               {board.items.map((item, index) => (
-                <Task key={item.id} {...{ item, index, state, locked, submit, model, account }} />
+                <Task
+                  onInspect={inspect}
+                  key={item.id}
+                  {...{ item, index, state, locked, submit, model, account }}
+                />
               ))}
             </>
           )}
@@ -428,6 +487,18 @@ export function Board({
           )}
         </section>
       </div>
+      {visible && inspector !== undefined && (
+        <WorkspaceInspector
+          state={state}
+          onClose={() => {
+            inspect(undefined)
+            if (focusPlan) location.hash = id
+          }}
+          initialId={inspector || undefined}
+          submit={submit}
+          locked={locked}
+        />
+      )}
       {visible && editing && (
         <ContextEditor
           initial={context}

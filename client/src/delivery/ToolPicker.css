@@ -1,0 +1,106 @@
+.tool-picker {
+  display: grid;
+  gap: 12px;
+}
+.tool-picker__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tool-picker__heading h2 {
+  margin: 3px 0 0;
+  font-size: 1.05rem;
+}
+.tool-picker__refresh,
+.tool-picker__test {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tool-picker__notice,
+.tool-picker__empty,
+.tool-picker__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2, #f4f4f4);
+}
+.tool-picker__error {
+  color: var(--danger, #a32626);
+}
+.tool-picker__policy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 10px;
+}
+.tool-picker__policy > span,
+.tool-picker__toggle > span {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.tool-picker__policy small,
+.tool-picker__toggle small,
+.tool-picker__reason,
+.tool-picker__result {
+  color: var(--muted, #666);
+  font-size: 0.84rem;
+}
+.tool-picker__policy > svg {
+  color: var(--accent, #555);
+}
+.tool-picker__group {
+  margin: 0;
+  padding: 6px 12px 10px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 10px;
+}
+.tool-picker__group legend {
+  padding: 0 6px;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.tool-picker__item {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border-subtle, #eee);
+}
+.tool-picker__toggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.tool-picker__state {
+  color: var(--muted, #666);
+  font-size: 0.8rem;
+}
+.tool-picker__state.is-ready {
+  color: var(--success, #26734d);
+}
+.tool-picker__reason,
+.tool-picker__result {
+  grid-column: 1 / -1;
+  margin: -3px 0 0 28px;
+}
+.tool-picker__saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted, #666);
+  font-size: 0.8rem;
+}
+@media (max-width: 620px) {
+  .tool-picker__item {
+    grid-template-columns: 1fr auto;
+  }
+  .tool-picker__toggle {
+    grid-column: 1 / -1;
+  }
+}

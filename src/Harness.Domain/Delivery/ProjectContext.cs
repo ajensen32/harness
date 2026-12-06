@@ -3,10 +3,11 @@ using Harness.Domain.Projects;
 namespace Harness.Domain.Delivery;
 
 public sealed record ProjectContext(string Name, string Account, string Knowledge, RepositoryLink[] Repositories,
-    string Autonomy = "Supervised", bool AutoReview = false, string[]? Skills = null, bool Paused = false, bool ReuseAnswers = false)
+    string Autonomy = "Supervised", bool AutoReview = false, string[]? Skills = null, bool Paused = false, bool ReuseAnswers = false, DecisionPolicy? Policy = null)
 {
     public void Validate()
     {
+        Policy?.Validate();
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 100 || Account is null || Account.Length > 100 ||
             Knowledge is null || Knowledge.Length > 12000 || Repositories is null || Repositories.Length > 30 ||
             Autonomy is not ("Supervised" or "Delegated" or "Shadow") ||

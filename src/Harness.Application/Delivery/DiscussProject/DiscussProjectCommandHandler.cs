@@ -1,3 +1,4 @@
+using Harness.Application.Delivery.AI.Primary;
 using Mediator;
 using Harness.Domain.Delivery;
 using Harness.Application.Workspace;
@@ -8,6 +9,7 @@ public sealed class DiscussProjectCommandHandler(IDeliveryStore store, IAgentSes
 {
     public async ValueTask<WorkspaceState> Handle(DiscussProjectCommand r, CancellationToken ct)
     {
+        if (r.Mode == "Auto") return await new PrimaryAgent(store, agents).StartAsync(r, ct);
         var started = DateTimeOffset.UtcNow;
         r.Turn?.Report("phase", "Loading project context");
         var state = await store.CurrentAsync(r.ProjectId, r.Version, ct);

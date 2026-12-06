@@ -14,15 +14,16 @@ public static class QuestionForms
         For normal replies use Markdown without this prefix.
         """;
 
-    private sealed record Field(string Text, string Kind, string[]? Options, bool AllowOther, string? Recommendation);
+    private sealed record Field(string Text, string Kind, string[]? Options, bool AllowOther, string? Recommendation,
+        string? Context, string? Why, string? Impact, string? Category);
 
-    public static Guid[] Parse(DeliveryBoard board, string response)
+    public static Guid[] Parse(DeliveryBoard board, string response, Guid? requestId = null)
     {
         var raw = response.Trim();
         if (!raw.StartsWith("QUESTION:", StringComparison.OrdinalIgnoreCase))
         {
             if (raw.Length is > 1 and <= 500 && raw.EndsWith('?') && !raw.Contains('\n'))
-                return [board.Ask(raw, null)];
+                return [board.Ask(raw, null, requestId: requestId)];
             return [];
         }
         raw = raw[9..].Trim();
@@ -31,13 +32,21 @@ public static class QuestionForms
         if (!raw.StartsWith('[') && !raw.StartsWith('{'))
         {
             var parts = raw.Split("RECOMMENDATION:", 2, StringSplitOptions.TrimEntries);
-            return [board.Ask(parts[0], parts.Length == 2 ? parts[1] : null)];
+            return [board.Ask(parts[0], parts.Length == 2 ? parts[1] : null, requestId: requestId)];
         }
         try
         {
             var fields = JsonSerializer.Deserialize<Field[]>(raw.StartsWith('{') ? "[" + raw + "]" : raw, JsonSerializerOptions.Web);
             if (fields is { Length: >= 1 and <= 5 } && fields.All(f => f != null))
-                return fields.Select(f => board.Ask(f.Text, f.Recommendation, f.Kind, f.Options, f.AllowOther)).ToArray();
+                return fields.Select(f =>
+                {
+                    var id = board.Ask(f.Text, f.Recommendation, f.Kind ?? "text", f.Options, f.AllowOther, requestId);
+                    board.Questions[^1] = board.Questions[^1] with
+                    {
+                        Context = f.Context, Why = f.Why, Impact = f.Impact, Category = f.Category ?? "business"
+                    };
+                    return id;
+                }).ToArray();
         }
         catch (JsonException) { }
         throw new DeliveryConflict("Copilot returned an invalid question form. Retry with a simpler request.");

@@ -39,7 +39,7 @@ In the browser suite, speech recognition and model responses use synthetic fixtu
 
 Use [ChatStreamTests](../tests/Harness.Web.Tests/Delivery/ChatStreamTests.cs) for the HTTP contract and [browser checks](../client/tests/workspace-live.spec.ts) for immediate input clearing, navigation during a turn, safe Markdown, folder selection and multi-repository registration. Browser fixtures simulate provider traffic and the picker. They do not establish desktop access.
 
-For an authorized live test, choose a temporary project directory containing a text file with an invented name. Ask Investigate to read it and give a short answer. During the turn send a unique additional instruction. Verify the returned content, the tool completion, both messages in order, the saved steps after reload and the absence of a cloud submission. Separately exercise user cancellation, project isolation, a stale turn ID and an inaccessible path.
+For an authorized live test, choose a temporary project directory containing a text file with an invented name. Ask the main chat to read it and give a short answer. During the turn send a unique additional instruction. Verify the returned content, the tool completion, both messages in order, the saved steps after reload and the absence of a cloud submission. Separately exercise user cancellation, project isolation, a stale turn ID and an inaccessible path.
 
 ## Decision and screenshot checks
 
@@ -47,5 +47,13 @@ For an authorized live test, choose a temporary project directory containing a t
 - Run [HTTP tests](../tests/Harness.Web.Tests/Delivery/DecisionAndScreenshotTests.cs) with an isolated PostgreSQL database. Synthetic agent and image ports isolate the decision, confirmation and project ownership rules. [Playwright](../client/tests/workspace-questions.spec.ts) exercises selection, Other, Inbox and one-click continuation.
 - On the Windows desktop, select Local folder. Check the address and search controls, selection, cancellation and request disconnect. Check both root names with [the discovery test](../tests/Harness.Infrastructure.Workspace.Tests/RepositoryRootsTests.cs).
 - For an authorized live trial use a synthetic page. Ask the small model for a screenshot of its loopback address, confirm a viewport and open the PNG after reload. For a standalone sandbox PR, verify desktop (1440 × 960) and mobile (390 × 844) images at the reviewed SHA. Compare the actual behavior with acceptance criteria, including keyboard input, invalid data and reset. After a correction require fresh CI and review. Do not count automated trials as measured human minutes.
+
+## One conversation and delegation
+
+1. In an isolated project use a short diagnostic question. Check that it creates a persisted reply with no work items. Refresh during inference and confirm only one final message. Export a request and compare its sources to the saved decisions.
+2. Ask for a numbered brief of 50 features with ten tasks over two batches. Confirm 50 distinct IDs with unique meanings against the original brief. Check that missing inventory and malformed responses stop dispatch. Retry and check that no completed batch is repeated. Request one revision and check unrelated plan IDs and versions.
+3. Ask one technical and one business question. With only technical delegation enabled, require a reason for the proxy response and leave the business decision open. Explain, defer, resume, switch to Shadow and answer from Inbox. Confirm the same question and one continuation. Verify that pausing, expiring or revoking delegation prevents the next delegated action.
+4. Inspect the local tool inventory and compare server names against a synthetic VS Code configuration. Look for secrets in the response. Enable a trusted read-only fixture, test its connection, invoke a known read from chat, then disable it and repeat. Verify the disabled tool does not run. A discovered definition alone is insufficient proof of connection.
+5. Run the Improver manually, then enable completion reviews for an isolated project. Inspect the input and result in Agents. Confirm that a finding links to Inbox and repeated Apply fix clicks create one request on the chosen target. Check that the source work stays unchanged. Disable automation and inspect any remaining queue before ending the trial.
 
 See the [proposed comparison trials](autonomy-proposal.md) before testing additional permissions.

@@ -1,6 +1,6 @@
 namespace Harness.Domain.Delivery;
 
-public sealed class DeliveryBoard
+public sealed partial class DeliveryBoard
 {
     [System.Text.Json.Serialization.JsonInclude]
     public ProjectContext? Context { get; private set; }
@@ -15,11 +15,24 @@ public sealed class DeliveryBoard
             !(Context?.Repositories ?? []).SequenceEqual(context.Repositories) ||
             !(Context?.Skills ?? []).SequenceEqual(context.Skills ?? []))
             Invalidate();
+        if (Context?.Policy != context.Policy || Context?.Autonomy != context.Autonomy || context.Paused)
+        {
+            foreach (var item in Items.Where(i => i.State == "Queued" && i.ProxyApproved))
+            {
+                item.State = "Draft";
+                item.ProxyApproved = false;
+                item.ProxyNote = "Policy changed. Approval revoked.";
+            }
+            foreach (var draft in Items.Where(i => i.State == "Draft" && !i.Stale))
+                draft.ProxyNote = null;
+            foreach (var q in Questions.Where(q => q.Answer == null).ToArray())
+                Questions[Questions.IndexOf(q)] = q with { ProxyChecked = false };
+        }
         Context = context;
         Record("Settings", $"Project updated · {context.Name} · {context.Autonomy}");
     }
 
-    public Guid Ask(string text, string? recommendation, string kind = "text", string[]? options = null, bool allowOther = false)
+    public Guid Ask(string text, string? recommendation, string kind = "text", string[]? options = null, bool allowOther = false, Guid? requestId = null)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Length > 1500 || recommendation?.Length > 1000 ||
             kind is not ("single" or "multiple" or "confirm" or "date" or "number" or "text"))
@@ -32,9 +45,9 @@ public sealed class DeliveryBoard
             throw new DeliveryConflict("Expected two to eight distinct choices.");
         var id = Guid.NewGuid();
         var prior = Questions.LastOrDefault(q => q.Text == text && q.Kind == kind && (q.Options ?? []).SequenceEqual(options ?? []) && q.AllowOther == allowOther && q.Answer != null && !q.Automatic && q.AnswerRevision == Revision);
-        var reuse = Context is { Autonomy: "Delegated", ReuseAnswers: true, Paused: false } &&
+        var reuse = requestId == null && Context is { Autonomy: "Delegated", ReuseAnswers: true, Paused: false } &&
             prior != null && Decisions.LastOrDefault() == text + "\n" + prior.Answer;
-        Questions.Add(new(id, text, DateTimeOffset.UtcNow, reuse ? prior!.Answer : null, recommendation, reuse, null, kind, options, allowOther));
+        Questions.Add(new(id, text, DateTimeOffset.UtcNow, reuse ? prior!.Answer : null, recommendation, reuse, null, kind, options, allowOther, requestId));
         if (reuse) Record("Handled automatically", text + "\n" + prior!.Answer);
         return id;
     }
@@ -44,7 +57,16 @@ public sealed class DeliveryBoard
         var index = Questions.FindIndex(q => q.Id == id && q.Answer == null);
         if (index < 0) throw new DeliveryConflict("Question already answered or unavailable.");
         answer = Questions[index].Resolve(answer, selections, other);
-        Decide(Questions[index].Text + "\n" + answer);
+        var question = Questions[index];
+        if (question.RequestId is Guid requestId)
+        {
+            var decision = question.Text + "\n" + answer;
+            Decisions.Add(decision);
+            History.Add(new("Decision", decision, DateTimeOffset.UtcNow, RequestId: requestId));
+            if (!Questions.Any(q => q.RequestId == requestId && q.Id != id && q.Answer == null))
+                Request(requestId).Status = "Continue";
+        }
+        else Decide(question.Text + "\n" + answer);
         Questions[index] = Questions[index] with { Answer = answer, AnswerRevision = Revision };
     }
 
@@ -72,7 +94,7 @@ public sealed class DeliveryBoard
         Evaluate();
     }
 
-    public void Propose(IReadOnlyList<Proposal> proposals)
+    public void Propose(IReadOnlyList<Proposal> proposals, Guid? requestId = null)
     {
         if (proposals.Count is < 1 or > 12) throw new DeliveryConflict("A plan needs one to twelve tasks.");
         List<WorkItem> batch = [];
@@ -82,13 +104,23 @@ public sealed class DeliveryBoard
                 string.IsNullOrWhiteSpace(task.Scope) || task.Scope.Length > 4000 ||
                 string.IsNullOrWhiteSpace(task.Acceptance) || task.Acceptance.Length > 2000 ||
                 task.Files?.Length > 80 || task.Files?.Any(p => !ProjectContext.SafePath(p)) == true || task.Exclusions?.Length > 2000 ||
+                task.FileActions is { Length: > 0 } actions && (actions.Length != task.Files?.Length ||
+                    actions.Any(x => x is not ("create" or "edit" or "delete"))) ||
+                task.Validation?.Any(v => string.IsNullOrWhiteSpace(v) || v.Length > 1500) == true ||
+                task.Contracts?.Length > 2000 ||
                 task.DependsOn == null || task.DependsOn.Any(n => n < 1 || n > batch.Count))
                 throw new DeliveryConflict("Each task needs a title, scope, acceptance check and only earlier dependencies.");
+            if (task.Prerequisites?.Any(id => !Items.Any(i => i.Id == id && i.RequestId == requestId &&
+                i.State is not ("Cancelled" or "Superseded"))) == true)
+                throw new DeliveryConflict("A prerequisite is outside the current request.");
             batch.Add(new WorkItem
             {
                 Title = task.Title, Scope = task.Scope, Acceptance = task.Acceptance, Revision = Revision,
+                Contracts = task.Contracts, Validation = task.Validation ?? [], FileActions = task.FileActions ?? [],
+                RequestId = requestId, RequirementIds = task.RequirementIds ?? [], Approach = task.Approach,
+                Risks = task.Risks, Rollback = task.Rollback, Changes = task.Changes ?? [],
                 Repository = task.Repository, Files = task.Files ?? [], Exclusions = task.Exclusions ?? "",
-                Dependencies = task.DependsOn.Distinct().Select(n => batch[n - 1].Id).ToArray()
+                Dependencies = task.DependsOn.Select(n => batch[n - 1].Id).Concat(task.Prerequisites ?? []).Distinct().ToArray()
             });
         }
         Items.AddRange(batch);
@@ -101,7 +133,9 @@ public sealed class DeliveryBoard
     {
         var task = Find(id);
         task.Require("Draft");
-        if (Context?.Paused == true || task.Revision != Revision || task.Dependencies.Any(x => !Find(x).Integrated || Find(x).State != "Accepted"))
+        if (task.RequestId is Guid request && (Request(request).Status != "Delivery" || Request(request).MissingInventory))
+            throw new DeliveryConflict("Wait for the full plan and pending decisions before approval.");
+        if (Context?.Paused == true || task.Stale || task.Revision != Revision || task.Dependencies.Any(x => !Find(x).Integrated || Find(x).State != "Accepted"))
             throw new DeliveryConflict("Check pause, current decisions and integrated prerequisites.");
         if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(model) || repositoryId <= 0 ||
             string.IsNullOrWhiteSpace(revision) || string.IsNullOrWhiteSpace(branch) || task.Files.Length == 0)
@@ -126,7 +160,7 @@ public sealed class DeliveryBoard
             case "accept":
                 task.Require("Review");
                 if (!task.Verified || task.Head == null) throw new DeliveryConflict("Verify the pull request and required checks first.");
-                if (task.Revision != Revision) throw new DeliveryConflict("Decisions changed. Request a revised task.");
+                if (task.Stale || task.Revision != Revision) throw new DeliveryConflict("Decisions changed. Request a revised task.");
                 task.State = "Accepted";
                 task.CompletedAt = DateTimeOffset.UtcNow;
                 break;
@@ -141,11 +175,13 @@ public sealed class DeliveryBoard
                 var replacement = new WorkItem
                 {
                     Title = task.Title, Scope = task.Scope + "\nCorrection: " + note, Acceptance = task.Acceptance,
-                    Dependencies = task.Dependencies, Revision = Revision, Files = task.Files, Repository = task.Repository, Exclusions = task.Exclusions
+                    Dependencies = task.Dependencies, Revision = Revision, Files = task.Files, Repository = task.Repository, Exclusions = task.Exclusions,
+                    RequestId = task.RequestId, RequirementIds = task.RequirementIds, PreviousId = task.Id, PlanVersion = task.PlanVersion + 1,
+                    Contracts = task.Contracts, Validation = task.Validation, FileActions = task.FileActions,
+                    Approach = task.Approach, Risks = task.Risks, Rollback = task.Rollback, Changes = task.Changes
                 };
                 Items.Add(replacement);
-                foreach (var other in Items.Where(x => x.State == "Draft"))
-                    other.Dependencies = other.Dependencies.Select(n => n == task.Id ? replacement.Id : n).ToArray();
+                RedirectDependents(task, replacement);
                 break;
             default: throw new DeliveryConflict("Unknown review action.");
         }

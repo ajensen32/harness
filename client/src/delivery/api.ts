@@ -1,7 +1,45 @@
 import { useEffect, useState } from 'react'
 import type { Project } from '../projects/api'
 
+export type WorkRequest = {
+  id: string
+  text: string
+  model: string
+  account: string
+  status: string
+  created: string
+  missingInventory?: boolean
+  expectedRequirements?: number
+  summary?: string
+  error?: string
+  requirements: { id: string; text: string; source?: string }[]
+  corrections?: string[]
+  contextSources?: string[]
+  completedAt?: string
+}
+export type DecisionPolicy = {
+  technical: boolean
+  business: boolean
+  externalReads: boolean
+  externalWrites: boolean
+  database: string
+  delivery: string
+  security: boolean
+  maxTasks: number
+  maxCalls: number
+  expiresAt?: string
+}
 export type Item = {
+  requestId?: string
+  requirementIds?: string[]
+  previousId?: string
+  approach?: string
+  risks?: string
+  rollback?: string
+  changes?: string[]
+  planVersion?: number
+  proxyNote?: string
+  stale?: boolean
   id: string
   title: string
   scope: string
@@ -26,6 +64,13 @@ export type Item = {
   pullNumber?: number
   startedAt?: string
   completedAt?: string
+  contracts?: string
+  validation?: string[]
+  fileActions?: string[]
+  sentBrief?: string
+  proxyApproved?: boolean
+  reviewDisposition?: string
+  checkedAt?: string
   baseRevision?: string
 }
 export type Context = {
@@ -33,6 +78,7 @@ export type Context = {
   account: string
   knowledge: string
   repositories: { repository: string; role: string; folder: string }[]
+  policy?: DecisionPolicy
   autonomy: string
   autoReview: boolean
   paused: boolean
@@ -40,6 +86,15 @@ export type Context = {
   skills?: string[]
 }
 export type Question = {
+  requestId?: string
+  context?: string
+  why?: string
+  impact?: string
+  category?: string
+  proxyNote?: string
+  deferred?: boolean
+  clarifications?: string[]
+  version?: number
   id: string
   text: string
   answer?: string
@@ -54,6 +109,7 @@ export type BoardData = {
   version: number
   board: {
     context?: Context
+    requests?: WorkRequest[]
     questions: Question[]
     revision: number
     items: Item[]
@@ -123,6 +179,7 @@ export type Screenshot = { id: string; mobile: boolean; source: string; itemId?:
 export const imageUrl = (projectId: string, id: string) =>
   '/api/delivery/screenshots/' + encodeURIComponent(projectId) + '/' + encodeURIComponent(id)
 export type Message = {
+  requestId?: string
   screenshot?: Screenshot
   captureUrl?: string
   questionIds?: string[]

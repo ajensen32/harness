@@ -18,6 +18,10 @@ export function QuestionForm({
   const [custom, enable] = useState(false)
   const [other, edit] = useState('')
   const [value, set] = useState('')
+  const [note, write] = useState('')
+  const clarify = async (action: string) => {
+    if (await submit('clarify', { questionId: q.id, action, note })) write('')
+  }
   const multiple = q.kind === 'multiple'
   const list = !!q.options?.length
   const ready = list ? (selected.length > 0 || custom) && (!custom || !!other.trim()) : !!value.trim()
@@ -29,8 +33,13 @@ export function QuestionForm({
           <strong>{q.text}</strong>
           <p>
             {q.answer}
-            {q.automatic ? ' · Reused decision' : ''}
+            {q.automatic ? ' · Handled automatically' : ''}
           </p>
+          {q.automatic && q.requestId && (
+            <button disabled={locked} onClick={() => clarify('reopen')}>
+              Change proxy answer
+            </button>
+          )}
         </div>
       </div>
     )
@@ -40,7 +49,11 @@ export function QuestionForm({
       onSubmit={async (event) => {
         event.preventDefault()
         if (!ready || locked) return
-        if (invalidates && !confirm('This decision supersedes existing drafts and queued work. Save it?'))
+        if (
+          invalidates &&
+          !q.requestId &&
+          !confirm('This decision supersedes existing drafts and queued work. Save it?')
+        )
           return
         await submit('decisions', {
           questionId: q.id,
@@ -52,6 +65,53 @@ export function QuestionForm({
     >
       <fieldset disabled={locked}>
         <legend>{q.text}</legend>
+        {q.requestId && (
+          <>
+            <p className="small">
+              {q.deferred ? 'Deferred · ' : ''}
+              {q.category} decision · revision {q.version ?? 1}
+            </p>
+            {q.context && <p className="decision-context">{q.context}</p>}
+            {q.why && (
+              <p className="decision-context">
+                <strong>Why it matters</strong> · {q.why}
+              </p>
+            )}
+            {q.impact && (
+              <p className="decision-context">
+                <strong>Affected work</strong> · {q.impact}
+              </p>
+            )}
+            {q.proxyNote && (
+              <p className="clarification">
+                <b>Developer proxy</b> · {q.proxyNote}
+              </p>
+            )}
+            {q.clarifications?.map((answer, i) => (
+              <div className="clarification" key={i}>
+                <Markdown text={answer} />
+              </div>
+            ))}
+            <details>
+              <summary>Ask for clarification</summary>
+              <textarea
+                aria-label="Clarification request"
+                value={note}
+                maxLength={1500}
+                onChange={(e) => write(e.target.value)}
+                placeholder="What should Copilot explain or check?"
+              />
+              <div className="actions">
+                <button type="button" onClick={() => clarify('explain')}>
+                  Explain with an example
+                </button>
+                <button type="button" onClick={() => clarify('verify')}>
+                  Verify against sources
+                </button>
+              </div>
+            </details>
+          </>
+        )}
         {q.recommendation && (
           <div className="recommendation">
             <strong>Copilot recommends</strong>
@@ -127,6 +187,11 @@ export function QuestionForm({
         <button className="primary" disabled={!ready}>
           Save answer as decision
         </button>
+        {q.requestId && (
+          <button type="button" onClick={() => clarify(q.deferred ? 'resume' : 'defer')}>
+            {q.deferred ? 'Resume decision' : 'Decide later'}
+          </button>
+        )}
       </fieldset>
     </form>
   )

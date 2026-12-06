@@ -16,6 +16,7 @@ public sealed class RunNextCommandHandler(IDeliveryStore store, ExecutionService
             await store.SaveAsync(state, ct);
             return true;
         }
+        if (board.Requests.Any(r => r.ClaimedAt > DateTimeOffset.UtcNow.AddMinutes(-6))) return false;
         if (board.Items.FirstOrDefault(i => i.State == "Remote") is { } remote)
         {
             if (request.Poll) await execution.PollAsync(state, remote, ct);

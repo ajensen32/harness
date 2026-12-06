@@ -3,10 +3,10 @@
 1. Run the [desktop launcher](development.md). In Settings, verify the account, refresh model and tool discovery, and test transport if needed. A CLI login, repository access and paid cloud permission are separate. Settings offers browser sign-in on supported Windows installations.
 2. On Home choose Add project. Search GitHub and select repositories, or enter owner/name and press Enter to add one manually. The first selection is primary. Alternatively, choose Local folder to browse Windows or paste a path, or start from an Idea. Give projects different names to reuse a primary repository. An Idea needs a linked GitHub target before cloud work. New projects start without permissions to publish autonomously.
 3. Open the project and choose Project settings. Record shared contracts, preferred skill names, linked repository roles and allowed folders. For a shared deployment repository use a relative folder such as `apps/billing`. A link shares access to a source target, never a second project's decisions.
-4. Use Ask for regular conversation, Investigate for focused discovery, Plan for proposed tasks and Improve for a suggestion. Ask and Investigate can use read-only tools. Enter sends and Shift+Enter inserts a newline. Attach up to four UTF-8 text or code files, PNG, JPEG or WebP images totaling at most 5 MiB. Text files must be at most 100,000 characters each. Dictation uses browser speech recognition, which may transmit audio to a browser service. Use Windows voice typing if the browser cannot support it.
+4. Send a message in Discussion. The primary chooses between answering, research, clarification and planning. Use the wrench to select tools. Enter sends and Shift+Enter inserts a newline. Attach up to four UTF-8 text or code files, PNG, JPEG or WebP images totaling at most 5 MiB. Text files must be at most 100,000 characters each. Dictation uses browser speech recognition, which may transmit audio to a browser service. Use Windows voice typing if the browser cannot support it.
 5. Save a decision or answer a question in the project Inbox. Check the file list, scope, exclusions, dependencies and tests. Add a draft manually if desired. Cloud approval requires exact relative file paths. Scope additions require a revised draft. The brief sent to GitHub includes approved task fields. Put every necessary requirement in these fields.
 6. Approve one eligible cloud task. Review the repository, model and account before confirming. The default branch and commit are resolved at approval. A changed base blocks submission. A paid task can create a draft PR. Signing out or pausing the host does not cancel a remote task.
-7. Review evidence and independent findings. A GitHub workflow may require human approval. Use Refresh evidence after checks finish, or after a reviewed prerequisite merges. A missing check remains incomplete. No automatic merge or live deployment occurs. Record active minutes when accepting, revising or cancelling a task.
+7. Review evidence and independent findings. A GitHub workflow may require human approval. Use Refresh evidence after checks finish, or after a reviewed prerequisite merges. A missing check remains incomplete. Draft delivery ends with acceptance. Merge requires a separate policy grant. Deployment is unavailable. Record active minutes when accepting, revising or cancelling a task.
 
 ## Attention per accepted change
 
@@ -14,7 +14,7 @@ Open Analytics to see the total recorded human minutes divided by accepted tasks
 
 ## Live chat
 
-Your message appears in Discussion immediately. Watch Workflow beside it or open the Workflow tab on narrow screens. Use Add context or Enter during a local turn to send a text correction. Changes to an already dispatched cloud task need a separate revision. The side panel uses the last observed GitHub task state. Follow the task link for GitHub’s detailed logs. You can switch projects while a local response streams. A refresh interrupts an active stream.
+Your message appears in Discussion immediately. Watch Workflow beside it or open the Workflow tab on narrow screens. Use Add context or Enter during a local turn to send a text correction. Changes to an already dispatched cloud task need a separate revision. The side panel uses the last observed GitHub task state. Follow the task link for GitHub’s detailed logs. You can switch projects while a local response streams. A refresh closes the stream. The host continues an Auto turn and the workspace polls for the saved response.
 
 Expand View steps under a saved reply for timing and tool outcomes. Plans stay in the conversation with a Review work plan link. History remains readable after reload. Save a decision when a detail must persist beyond the recent messages sent to the model. If the connection breaks, check the saved transcript before retrying. A local stop cannot recall a request already received by the provider.
 
@@ -22,9 +22,11 @@ For an existing project, use Project settings and Browse GitHub repositories to 
 
 ## Answering questions
 
-When Copilot needs input, choose an answer in Discussion or the project Inbox. A form can have up to five questions. It can offer one choice, checkboxes, Yes or No, a number, a date or text. Other appears when custom answers are allowed. Save each answer as a decision. Decisions supersede unstarted draft and queued work. A recommendation never approves implementation or an external action.
+When Copilot needs input, choose an answer in Discussion or the project Inbox. A form can have up to five questions. It can offer one choice, checkboxes, Yes or No, a number, a date or text. Other appears when custom answers are allowed. Save each answer as a decision. A form answer resumes its own request. A project-wide saved decision supersedes pending drafts and queued work. A recommendation never approves implementation or an external action.
 
-After the last answer, use Continue with answers or Plan with answers to start the next turn with the selected model. Saving an answer alone makes no model call. A new turn uses the saved context. Reattach any files needed again. Existing text questions remain available in the Inbox.
+Open Ask for clarification to request an example or verify a source. Decide later keeps the same ID and pauses that question. The last answer automatically queues the next step for new requests. Older conversations retain their manual continuation button. Attachment bytes apply to the first turn. Restate important constraints as text.
+
+Use Workflow & plans to inspect requirements, linked tasks, evidence, traces and prior revisions. Download a Markdown plan or a YAML context snapshot. Select a section and request a revision to limit the change to one task and its dependents. Use the exact revision link to return to it later.
 
 ## Capturing previews
 
@@ -36,7 +38,15 @@ Click the image in Discussion or Work plan for a full-size view, or use Download
 
 ## Autonomy
 
-Supervised requires human decisions. Shadow asks for a proposed answer and shows the recommendation for comparison. Delegated enables two opt-in controls in Project settings. One can reuse an exact previous human answer when it is still the latest decision. The other requests one independent paid review when a PR is first discovered. Neither authorizes automatic dispatch. The pause control stops new queue claims. The global Inbox links to project questions, drafts, blockers and reviews.
+The Autonomy switch is off by default. In Project settings choose Compare recommendations without acting for Shadow. When the switch is on, the Developer Proxy handles allowed questions and reviews plans. Start with Plans and a small call limit. Draft permits paid cloud work. Merge allows reviewed integration. Set an expiry and enable independent review before expecting automatic acceptance. Pause stops new worker steps. Switching off revokes queued proxy approvals. Already-started jobs may continue in GitHub.
+
+The global Inbox lists outstanding questions, tasks, interruptions and background findings. Answer there or in the project. Change proxy answer reopens an automatically answered question before planning. Once a plan exists, request a revision on the affected task.
+
+## Tools and background agents
+
+Settings lists local models, skills, plugins and compatible user and workspace MCP sources. Use Configure tools in chat to adjust eligible reads per project and account. A new MCP definition starts only after selection. Test connects and lists advertised tools. Its read-only entries can be turned off individually. Review local programs and sign in through the provider where needed. Web fetch accepts exact HTTPS links in the brief or project knowledge. Local changes and arbitrary shell commands stay outside research sessions.
+
+In Agents, select a completed request and Run review or opt into future completed requests. A failed review needs an explicit retry. Findings link to the Inbox. Confirm a target in the same account before Apply fix. A workflow defect usually belongs in the Harness project. Inspect the resulting plan and repeat the original failing scenario and a passing control.
 
 ## Recovery
 

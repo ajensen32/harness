@@ -71,6 +71,9 @@ namespace Harness.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("BackgroundPending")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Document")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -84,11 +87,40 @@ namespace Harness.Infrastructure.Persistence.Migrations
                     b.ToTable("BoardRow");
                 });
 
+            modelBuilder.Entity("Harness.Infrastructure.Persistence.Delivery.WorkflowRecord", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("ProjectId", "Kind", "Position");
+
+                    b.ToTable("WorkflowRecord");
+                });
+
             modelBuilder.Entity("Harness.Infrastructure.Persistence.Delivery.BoardRow", b =>
                 {
                     b.HasOne("Harness.Domain.Projects.Project", null)
                         .WithOne()
                         .HasForeignKey("Harness.Infrastructure.Persistence.Delivery.BoardRow", "ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Harness.Infrastructure.Persistence.Delivery.WorkflowRecord", b =>
+                {
+                    b.HasOne("Harness.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

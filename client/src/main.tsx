@@ -1,7 +1,9 @@
+import { ImproverInbox } from './agents/ImproverInbox'
 import { createRoot } from 'react-dom/client'
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import {
   Activity,
+  Bot,
   ChartColumn,
   ChevronRight,
   House,
@@ -27,7 +29,17 @@ import './workspace.css'
 import './shell.css'
 import './brand.css'
 
-const pages = { Home: House, Inbox, Activity, Improvements: Lightbulb, Analytics: ChartColumn, Settings }
+const AgentsPage = lazy(() => import('./agents/AgentsPage').then(({ AgentsPage }) => ({ default: AgentsPage })))
+
+const pages = {
+  Home: House,
+  Inbox,
+  Agents: Bot,
+  Activity,
+  Improvements: Lightbulb,
+  Analytics: ChartColumn,
+  Settings
+}
 function Workspace() {
   const [current, select] = useState(location.hash.slice(1))
   const [projects, set] = useState<Summary[]>([])
@@ -44,7 +56,7 @@ function Workspace() {
           : previous.filter((p) => p !== id)
     )
   }, [])
-  const [route, tab] = current.split('/')
+  const [route, tab, revision] = current.split('/')
   const project = /^[\da-f-]{36}$/i.test(route) ? route : ''
   const page = Object.hasOwn(pages, route) ? route : 'Home'
   useEffect(() => {
@@ -156,6 +168,7 @@ function Workspace() {
           {Array.from(new Set([...openTurns, project].filter(Boolean))).map((id) => (
             <div hidden={id !== project} key={id}>
               <Board
+                focusPlan={tab === 'Plan' ? revision : undefined}
                 id={id}
                 retain={retain}
                 visible={id === project}
@@ -164,14 +177,21 @@ function Workspace() {
             </div>
           ))}
           {project ? null : page === 'Settings' ? (
-            <Runtime projectId="" />
+            <Runtime projectId="" projects={projects} />
           ) : (
             <>
               <div className="heading">
                 <div className="kicker">Engineering workspace</div>
                 <h1>{page === 'Home' ? 'Overview' : page}</h1>
               </div>
-              <Overview page={page} projects={projects} />
+              {page === 'Inbox' && <ImproverInbox />}
+              {page === 'Agents' ? (
+                <Suspense fallback={<p role="status">Loading agents…</p>}>
+                  <AgentsPage />
+                </Suspense>
+              ) : (
+                <Overview page={page} projects={projects} />
+              )}
               {page === 'Home' && <Projects />}
             </>
           )}

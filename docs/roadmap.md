@@ -1,21 +1,21 @@
 # Delivery status
 
+The [workflow plan](workflow-plan.md) records the design agreed before implementation. This page tracks pilot readiness.
+
 ## Available to evaluate
 
-- Single-user desktop dashboard, Inbox, Activity, Improvements, Analytics and Settings. Named applications can share repositories and start from an idea.
-- Copilot SDK v2 discovery, streamed Markdown chat, scoped tool traces, mid-turn text instructions, multi-repository selection, Windows folder browsing, explicit model selection, effort when advertised, attachments, browser dictation, permission prompts, plan review and independently requested review.
-- Cloud-only implementation with durable IDs, explicit per-task approval, a single writer per host, recovery and commit-specific PR evidence. A synthetic run with missing CI remained unverified. A second sandbox exercise reached acceptance after a developer correction, a fresh GitHub browser check and a second independent review. The PR remained unmerged.
-- Human-recorded attention, grouped improvement suggestions, optional question reuse and independent review. The reported average is per accepted work item. Unrecorded effort is unknown.
-- Interactive questions in Discussion and Inbox, one-click continuation, native Explorer selection and desktop-hosted screenshots for local previews and standalone HTML from reviewed commits.
+- One project conversation with automatic answers, research, clarification, plans, mid-turn steering and scoped revision requests. View the selected context and export a request as YAML or Markdown.
+- Shared forms in chat and Inbox, deferred decisions, explanations, verification, automatic continuation and a supervised default. Shadow records recommendations. Delegation checks decision categories, budgets, expiry and delivery authority.
+- Versioned implementation documents, a clickable workflow, per-request coverage, dependencies across planning batches and GitHub links. Cloud implementation uses one writer, one persisted task receipt, commit-specific evidence, independent review and optional verified integration.
+- The Agents page supports manual or opt-in completed-request reviews. Inputs, attempts, timelines and reports remain separate from delivery. A finding can create a linked request in a confirmed project.
+- Desktop Copilot sign-in, model inventory, selected local reads, compatible user and workspace MCP definitions, connection tests and per-project tool preferences. Windows folder browsing, shared repositories, attachments, dictation and screenshot capture remain available.
 
 ## Before wider rollout
 
-Exercise the actual work account, managed plugins, model rights, microphone, live image interpretation, private builds and organization policy separately. Do not infer them from the sandbox result. UI integration fixtures cannot establish live inference.
+- Validate the employer account, MCP transports, workspace trust, organization policies, identity isolation and credential flows on managed hardware. A VS Code extension can provide tools unavailable through this SDK. A successful connection does not prove every provider operation.
+- Extend declarative per-environment controls before permitting database execution, general external writes or releases. These operations have no executor in the pilot. Configure repository rules independently.
+- Evaluate requirement omissions, proxy overrides, review quality and human minutes on comparable supervised and delegated tasks. An extracted count can catch a short inventory. It cannot prove semantic completeness. A model may report incorrect facts or propose poor changes.
+- Requests can progress independently. A blocking question holds its parent request. For narrower changes use an individual task revision. Broad project knowledge, skills, repository and project-wide decision changes still invalidate pending work.
+- One host coordinates a local PostgreSQL database. A restart recovers saved jobs and results. There is no cross-machine replication, uninterrupted token replay, generalized cost ledger or multi-host scheduler. Keep evidence and sign-ins local. Back up before schema changes.
 
-## Later decisions
-
-The [autonomy proposal](autonomy-proposal.md) covers per-action controls, notification routing and a comparison with direct Copilot. These are discussion items.
-
-Shared history sync, multiple always-on workers, automatic implementation approval, scheduled autonomous intake, improvement replay and promotion, release verification and remote cancellation from the desktop are future work. Repository scoping is enforced during planning and verification. GitHub controls the worker's actual write permissions. Protect important branches at GitHub.
-
-Use the [workflow](workflow.md) for the supported path and [test matrix](testing.md) for release evidence.
+Use the [verification matrix](testing.md) before rollout.

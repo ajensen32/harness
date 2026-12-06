@@ -21,7 +21,7 @@ public class CopilotSessionTests
         var agent = new AgentSessions();
         var inventory = await agent.InventoryAsync(null, timeout.Token);
         Assert.True(inventory.Copilot, inventory.Notice);
-        var model = inventory.Models.First(m => m.Id.Contains("haiku") || m.Id.Contains("flash"));
+        var model = inventory.Models.First(m => m.Id.Contains("haiku"));
         var answer = await agent.RunAsync(new(model.Id, "Return just the result of 17+25, using digits.", Account: inventory.Login), timeout.Token);
         Assert.Contains("42", answer);
     }

@@ -65,6 +65,26 @@ public sealed class CloudTasks : ICloudTasks
         throw new WorkspaceException("Waiting for the linked pull request.");
     }
 
+    public async Task MergeAsync(string repository, string account, int number, string head, string basis, CancellationToken ct)
+    {
+        using var client = await Open(repository, account, ct);
+        var path = $"repos/{repository}/pulls/{number}";
+        var pr = await GitHubAccess.GetAsync(client, path, ct);
+        if (pr.GetProperty("head").GetProperty("sha").GetString() != head ||
+            pr.GetProperty("base").GetProperty("sha").GetString() != basis || pr.GetProperty("state").GetString() != "open")
+            throw new WorkspaceException("Review the changed base, head or PR state before integration.");
+        if (pr.GetProperty("draft").GetBoolean())
+        {
+            const string query = "mutation($id:ID!){ markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{isDraft}} }";
+            using var ready = await client.PostAsJsonAsync("graphql", new { query, variables = new { id = pr.GetProperty("node_id").GetString() } }, ct);
+            if (!ready.IsSuccessStatusCode || (await ready.Content.ReadFromJsonAsync<JsonElement>(ct)).TryGetProperty("errors", out _))
+                throw new WorkspaceException("GitHub could not mark the approved draft ready. Check repository rules.");
+        }
+        using var merge = await client.PutAsJsonAsync(path + "/merge", new { sha = head }, ct);
+        if (!merge.IsSuccessStatusCode || !(await merge.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("merged").GetBoolean())
+            throw new WorkspaceException("GitHub did not confirm integration. Check required reviews and branch rules before retrying.");
+    }
+
     private static RemoteTask Parse(JsonElement task)
     {
         int? number = null;

@@ -1,3 +1,4 @@
+import { Authority } from './Authority'
 import { RepositoryPicker } from '../projects/RepositoryPicker'
 import { useState } from 'react'
 import { Dialog } from '../Dialog'
@@ -54,6 +55,7 @@ export function ContextEditor({
             onChange={(e) => set({ ...value, knowledge: e.target.value })}
           />
         </label>
+        <Authority value={value} set={set} />
         <h3>Linked repositories</h3>
         <button type="button" onClick={() => browse(!browsing)}>
           {browsing ? 'Close selector' : 'Browse GitHub repositories'}

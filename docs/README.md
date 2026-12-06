@@ -5,6 +5,7 @@ Start with [what runs today](architecture.md), [delivery status](roadmap.md) and
 | Task | Read first | Working example |
 |---|---|---|
 | Start a checkout | [Development](development.md) | [Desktop launcher](../scripts/start.ps1) |
+| Extend an agent | [Workflow and policy](adr/0006-delegated-workflow.md) | [Primary](../src/Harness.Application/Delivery/AI/Primary) and [Improver](../src/Harness.Application/Agents/Improver) |
 | Add a use case or HTTP endpoint | [Operation template](templates/operation.md) | [ConfigureProject](../src/Harness.Application/Delivery/ConfigureProject) |
 | Change project or delivery storage | [Persistence template](templates/persistence.md) | [Project configuration](../src/Harness.Infrastructure.Persistence/Projects/ProjectConfiguration.cs) |
 | Modify the dashboard | [UI conventions](adr/0004-ui.md) | [Delivery client](../client/src/delivery/api.ts) |

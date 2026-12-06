@@ -1,3 +1,4 @@
+import { PendingDecisions } from './PendingDecisions'
 import { ArrowUpRight, ChartNoAxesCombined, CircleCheck, CircleDot, Inbox, Timer } from 'lucide-react'
 import type { Item } from '../delivery/api'
 
@@ -5,6 +6,9 @@ export type Summary = {
   id: string
   name: string
   account?: string
+  pending?: string[]
+  interruptions?: string[]
+  findings?: number
   questions: number
   improvements: number
   accepted: number
@@ -14,7 +18,10 @@ export type Summary = {
   tasks: Item[]
 }
 export const needs = (p: Summary) =>
-  p.questions + p.tasks.filter((t) => ['Draft', 'Review', 'Blocked'].includes(t.state)).length
+  p.questions +
+  (p.interruptions?.length ?? 0) +
+  (p.findings ?? 0) +
+  p.tasks.filter((t) => ['Draft', 'Review', 'Blocked'].includes(t.state)).length
 export const running = (p: Summary) =>
   p.tasks.filter((t) => ['Running', 'Queued', 'Remote'].includes(t.state)).length
 
@@ -56,8 +63,8 @@ export function Overview({ page, projects }: { page: string; projects: Summary[]
         <section className="panel">
           <h2>Developer attention</h2>
           <p>
-            {minutes} recorded minutes · {recorded} of {attempts} closed items timed. Averages appear when
-            all items have a time and at least one is accepted.
+            {minutes} recorded minutes · {recorded} of {attempts} closed items timed. Averages appear when all
+            items have a time and at least one is accepted.
           </p>
           {projects.map((p) => (
             <a className="event" key={p.id} href={'#' + p.id + '/Work%20plan'}>
@@ -76,12 +83,8 @@ export function Overview({ page, projects }: { page: string; projects: Summary[]
         <section className="panel">
           {page === 'Inbox' &&
             projects
-              .filter((p) => p.questions)
-              .map((p) => (
-                <a key={p.id} className="event" href={'#' + p.id + '/Inbox'}>
-                  {p.name} · {p.questions} unanswered
-                </a>
-              ))}
+              .filter((p) => p.questions || p.interruptions?.length)
+              .map((p) => <PendingDecisions key={p.id} project={p} />)}
           {page === 'Improvements' ? (
             <>
               <h2>Workflow suggestions</h2>

@@ -6,6 +6,10 @@ namespace Harness.Application.Delivery;
 
 public sealed class ChatTurn
 {
+    private readonly CancellationTokenSource stop = new();
+    public CancellationToken StopToken => stop.Token;
+    public Task StopAsync() => stop.CancelAsync();
+
     private readonly Channel<TurnStep> updates = Channel.CreateBounded<TurnStep>(2048);
     private readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly SemaphoreSlim gate = new(1);
