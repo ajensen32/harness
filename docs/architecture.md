@@ -2,6 +2,50 @@
 
 Harness runs one same-origin React client and a .NET 10 loopback host under the desktop user. PostgreSQL 17 runs in Compose. Three hosted workers share one local database. Never expose this host on a network. The API has no application login and local processes can reach it. Use separate OS profiles and databases for unrelated security boundaries. Account checks protect agent dispatch, not access to local board data.
 
+## Current workflow
+
+Start at **Discussion**. Each message that starts a request gets its own progress record. The arrows show how work moves between components. The local host controls the transitions. Copilot runs on demand, including when the host starts a fresh SDK session on the desktop.
+
+```mermaid
+flowchart TD
+    Chat["Discussion · one conversation per project"] --> Host["Desktop host · validate and route request"]
+    Store[("Local PostgreSQL<br/>Project knowledge, decisions and history")] <--> Host
+    Host --> Primary["Primary Copilot session<br/>Answer, investigate or plan"]
+    Reads["Project files and skills<br/>Eligible tools and trusted MCP reads"] --> Primary
+    Primary -->|Answer| Done["Completed request"]
+    Primary -->|Needs input| Q["One question in Discussion and Inbox"]
+    Q --> Decide["Developer or authorized proxy"]
+    Decide -->|Answer or ask for clarification| Host
+    Decide -->|Defer| Wait["Hold this request for the developer"]
+    Primary -->|Propose changes| Plan["Work plan · versioned tasks<br/>Files, dependencies and tests"]
+    Plan --> Gate["Developer or proxy approval<br/>Host checks authority, scope and base"]
+    Gate -->|Eligible task| Cloud["GitHub Copilot cloud worker<br/>Approved brief for one repository"]
+    Cloud --> PR["Draft PR · diff, head and CI"]
+    PR --> Verify["Host verifies evidence"]
+    PR --> Review["Independent Copilot review"]
+    Verify --> Result["Developer or authorized proxy<br/>Review the result"]
+    Review -->|Advice| Result
+    Result -->|Request changes| Plan
+    Result -->|Verified and accepted| Accepted["Accepted task"]
+    Accepted -->|All required work complete| Done
+    Accepted -->|Separate merge authority or manual merge| Integrated["Observed integration<br/>Unlock dependent tasks"]
+    Done -.->|Manual or opt-in| Improver["Agents · separate Improver run"]
+    Improver -->|Finding| Inbox["Inbox · confirm target for a new request"]
+```
+
+Read this as a map of the normal paths. A request can finish with an answer alone. One plan can produce several tasks. Each task passes through approval separately. A standalone draft has its own lifecycle. **Completed** on a conversation does not certify a PR, merge or deployment.
+
+| Where to look | What it tells you |
+|---|---|
+| Discussion, Workflow and Inbox | The original request, observed activity, questions, answers and what is waiting. The project and global inboxes refer to the same decisions. |
+| Work plan and Plans & files | Requirement coverage, task revisions, approved paths, dependencies, GitHub links, evidence and review. |
+| Browser and screenshots | Optional local checks and visual evidence. The host verifies GitHub checks independently. |
+| Agents and Inbox | Improver progress and outcomes. Apply fix starts ordinary work only after the developer confirms the destination. |
+
+See [product decisions and worked examples](product-decisions.md) for the reasons behind these boundaries, [the walkthrough](workflow.md) for controls and [delivery status](roadmap.md) for limits. The [original proposal](workflow-plan.md) preserves earlier alternatives.
+
+## Code boundaries
+
 ```text
 React area → Minimal API → Mediator validation → application handler → domain rules
                                                     ↓ ports

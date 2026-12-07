@@ -1,6 +1,6 @@
 # Engineering guide
 
-Start with [what runs today](architecture.md), [delivery status](roadmap.md) and the [first change walkthrough](workflow.md). The [generated index](reference.md) links operations, tests, migrations, decisions and skills. [AGENTS.md](../AGENTS.md) describes the development workflow.
+Start with the [current architecture diagram](architecture.md#current-workflow), [product decisions and examples](product-decisions.md), [delivery status](roadmap.md) and the [first change walkthrough](workflow.md). The [generated index](reference.md) links operations, tests, migrations, decisions and skills. [AGENTS.md](../AGENTS.md) describes the development workflow.
 
 | Task | Read first | Working example |
 |---|---|---|

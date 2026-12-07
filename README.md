@@ -2,6 +2,8 @@
 
 A local workspace for clarifying software changes, keeping project decisions, approving small tasks and reviewing GitHub Copilot cloud changes.
 
+New to the project? Start with the [current architecture diagram](docs/architecture.md#current-workflow) and [product decisions](docs/product-decisions.md). These explain the workflow, its limits and what carries over to another computer.
+
 ## Start on Windows
 
 Install .NET 10 SDK, Node 24, Git and Docker Desktop. Start Docker Desktop, then run this from the checkout.

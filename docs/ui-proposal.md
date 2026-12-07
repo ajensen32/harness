@@ -51,7 +51,7 @@ The spacing and type proposals adapt [Fluent 2 layout](https://fluent2.microsoft
 | Inbox | One cross-project list grouped by needs you, deferred and handled | Filters, proxy context and finding details |
 | Agents | Current review, recent outcomes and evidence links | Model preferences, automatic review settings and past attempts |
 | Activity and Analytics | Active work, attention per accepted change and coverage of timing data | Historical runs, filters and timing corrections |
-| Settings | Account status and project selector | Searchable tools grouped by provider, connection checks, skills and sign-in help |
+| Settings | Account status and project selector | Searchable inventory, skill previews, models, connection checks and sign-in help. Use the Discussion wrench to change selections. |
 
 Inbox groups improvements with other items awaiting attention. Old `#Improvements` links open that filter. `#Inbox/<finding-id>` opens the same view at the cited finding. Agents remains the home of review history.
 

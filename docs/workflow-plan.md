@@ -1,6 +1,6 @@
 # Harness · One conversation, delegated decisions
 
-This is the design baseline captured before implementation. References to the previous build are historical. See [current status](roadmap.md), [architecture](architecture.md) and [the walkthrough](workflow.md) for shipped behavior and remaining limits.
+This historical proposal preserves the original design discussion. For the implemented workflow start with the [current diagram](architecture.md#current-workflow), [product decisions](product-decisions.md), [delivery status](roadmap.md) and [walkthrough](workflow.md). Some options below were narrowed or deferred.
 
 Proposed implementation plan • December 5, 2026 • Reviewed against local main at `176cba0`
 
